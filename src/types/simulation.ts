@@ -1,5 +1,6 @@
 import type { NodeInstanceState } from "./nodes";
 import type { ProductBoardState } from "./product";
+import type { WorldState } from "./world";
 
 export type GamePhase = "running" | "victory" | "defeat";
 export type PacketKind = "new" | "repeat";
@@ -55,6 +56,7 @@ export interface SimulationState {
   wave: WaveState;
   resources: ResourcesState;
   product: ProductBoardState;
+  world: WorldState;
   pipe: PipeState;
   defeatReason: "crash" | "trust" | null;
 }

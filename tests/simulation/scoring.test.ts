@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { WORLD_SPEC } from "@/registries/world";
 import { seedEngine, runTicks, runUntilEnd } from "./helpers";
 
 describe("scoring system", () => {
@@ -40,10 +41,15 @@ describe("scoring system", () => {
     expect(engine.state.product.scoreMultiplier).toBeCloseTo(1.2);
     runUntilEnd(engine);
     expect(engine.state.phase).toBe("victory");
+    const worldMult =
+      (1 + engine.state.world.contractScoreBonus) *
+      WORLD_SPEC.rankBonuses[engine.state.world.rank - 1];
     expect(
       Math.abs(
         engine.state.resources.score -
-          engine.state.resources.usersServed * engine.state.product.scoreMultiplier,
+          engine.state.resources.usersServed *
+            engine.state.product.scoreMultiplier *
+            worldMult,
       ),
     ).toBeLessThan(1e-9);
   });

@@ -16,5 +16,13 @@ export type DomainEvent =
   | { type: "BUG_FILED"; bugId: number }
   | { type: "BUG_FIXED"; bugId: number }
   | { type: "BUG_ESCAPED"; bugId: number }
+  | { type: "RIVAL_CAMPAIGN_STARTED"; rivalId: string }
+  | { type: "CAMPAIGN_STARTED" }
+  | { type: "CAMPAIGN_ENDED" }
+  | { type: "CONTRACT_OFFERED"; contractId: string }
+  | { type: "CONTRACT_EXPIRED"; contractId: string }
+  | { type: "CONTRACT_ACCEPTED"; contractId: string }
+  | { type: "CONTRACT_COMPLETED"; contractId: string }
+  | { type: "CONTRACT_FAILED"; contractId: string }
   | { type: "GAME_VICTORY"; score: number }
   | { type: "GAME_DEFEAT"; reason: "crash" | "trust" };

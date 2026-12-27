@@ -1,4 +1,5 @@
 import type { TickContext } from "../context";
+import { WORLD_SPEC } from "@/registries/world";
 
 export function trafficSystem(ctx: TickContext): void {
   const { state, spec, tps } = ctx;
@@ -28,7 +29,8 @@ export function trafficSystem(ctx: TickContext): void {
   wave.phaseIndex = phaseIndex;
   wave.intensity = spec.phases[phaseIndex].intensity;
 
-  const boost = 1 + state.product.trafficBoost;
+  const campaignBoost = state.world.campaign ? WORLD_SPEC.campaignBoost : 0;
+  const boost = (1 + state.product.trafficBoost) * (1 + campaignBoost);
   const spawnRate = (spec.baseSpawnPerSec * wave.intensity * boost) / tps;
   wave.spawnAccumulator += spawnRate;
 

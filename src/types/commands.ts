@@ -6,4 +6,6 @@ export type UserCommand =
   | { type: "START_BUILD"; featureId: string }
   | { type: "SHIP_FEATURE" }
   | { type: "FIX_BUG"; bugId: number }
+  | { type: "LAUNCH_CAMPAIGN" }
+  | { type: "ACCEPT_CONTRACT"; contractId: string }
   | { type: "RESTART"; seed?: number };

@@ -1,4 +1,5 @@
 import type { TickContext } from "../context";
+import { WORLD_SPEC } from "@/registries/world";
 
 export function scoringSystem(ctx: TickContext): void {
   const { state, counters, spec } = ctx;
@@ -19,7 +20,15 @@ export function scoringSystem(ctx: TickContext): void {
   }
 
   if (state.tick >= state.totalTicks && state.phase === "running") {
-    resources.score = resources.usersServed * state.product.scoreMultiplier;
+    const rankIndex = Math.max(
+      0,
+      Math.min(WORLD_SPEC.rankBonuses.length - 1, state.world.rank - 1),
+    );
+    resources.score =
+      resources.usersServed *
+      state.product.scoreMultiplier *
+      (1 + state.world.contractScoreBonus) *
+      WORLD_SPEC.rankBonuses[rankIndex];
     state.phase = "victory";
     ctx.events.emit({ type: "GAME_VICTORY", score: resources.score });
   }

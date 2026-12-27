@@ -76,6 +76,7 @@ export function throughputSystem(ctx: TickContext): void {
 
     if (packet.kind === "repeat" && hasCache && state.cacheAccumulator >= 1) {
       state.cacheAccumulator -= 1;
+      counters.absorbedThisTick++;
       state.resources.usersServed++;
       ctx.events.emit({ type: "PACKET_ABSORBED", packetId: packet.id, progress: serverPos });
       continue;

@@ -11,6 +11,7 @@ import type { RNG } from "./rng";
 
 export interface TickCounters {
   servedThisTick: number;
+  absorbedThisTick: number;
   failedThisTick: number;
   overloadedThisTick: number;
 }

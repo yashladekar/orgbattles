@@ -1,6 +1,7 @@
 import { NODE_SPECS } from "@/registries/nodes";
 import { TRAFFIC_SPIKE_SPEC } from "@/registries/events";
 import { FEATURE_DEFS, PRODUCT_SPEC } from "@/registries/features";
+import { CONTRACTS, RIVAL_CLANS, WORLD_SPEC } from "@/registries/world";
 import { TICKS_PER_SEC } from "./constants";
 import type {
   NodeInstanceState,
@@ -14,6 +15,7 @@ import { trafficSystem } from "./systems/traffic";
 import { throughputSystem } from "./systems/throughput";
 import { heatSystem } from "./systems/heat";
 import { productSystem } from "./systems/product";
+import { worldSystem } from "./systems/world";
 import { scoringSystem } from "./systems/scoring";
 
 export class SimulationEngine {
@@ -69,6 +71,22 @@ export class SimulationEngine {
         trafficBoost: 0,
         bugAccumulator: 0,
       },
+      world: {
+        cash: WORLD_SPEC.startCash,
+        rivals: RIVAL_CLANS.map((rival) => ({
+          id: rival.id,
+          users: 0,
+          accumulator: 0,
+          momentumTicksLeft: 0,
+          momentumStarted: false,
+        })),
+        campaign: null,
+        offers: [],
+        activeContract: null,
+        contractScoreBonus: 0,
+        completedContracts: [],
+        rank: 1,
+      },
       pipe: {
         id: "main",
         serverPos: TRAFFIC_SPIKE_SPEC.serverPos,
@@ -96,6 +114,7 @@ export class SimulationEngine {
     throughputSystem(ctx);
     heatSystem(ctx);
     productSystem(ctx);
+    worldSystem(ctx);
     scoringSystem(ctx);
 
     this.state.tick++;
@@ -174,6 +193,37 @@ export class SimulationEngine {
         }
         return;
       }
+      case "LAUNCH_CAMPAIGN": {
+        if (this.state.phase !== "running") return;
+        const world = this.state.world;
+        if (world.campaign) return;
+        if (world.cash < WORLD_SPEC.campaignCost) return;
+        world.cash -= WORLD_SPEC.campaignCost;
+        const durationTicks = WORLD_SPEC.campaignDurationSec * TICKS_PER_SEC;
+        world.campaign = { ticksLeft: durationTicks, totalTicks: durationTicks };
+        this.events.emit({ type: "CAMPAIGN_STARTED" });
+        return;
+      }
+      case "ACCEPT_CONTRACT": {
+        if (this.state.phase !== "running") return;
+        const world = this.state.world;
+        if (world.activeContract) return;
+        const index = world.offers.findIndex((o) => o.id === command.contractId);
+        if (index === -1) return;
+        const spec = CONTRACTS.find((c) => c.id === command.contractId);
+        if (!spec) return;
+        world.offers.splice(index, 1);
+        const durationTicks = spec.durationSec * TICKS_PER_SEC;
+        world.activeContract = {
+          id: spec.id,
+          ticksLeft: durationTicks,
+          totalTicks: durationTicks,
+          targetUsers: spec.targetUsers,
+          startUsers: this.state.resources.usersServed,
+        };
+        this.events.emit({ type: "CONTRACT_ACCEPTED", contractId: spec.id });
+        return;
+      }
       case "RESTART": {
         const seed = command.seed ?? (Date.now() & 0xffffffff);
         this.rng = mulberry32(seed);
@@ -202,6 +252,16 @@ export class SimulationEngine {
         trafficBoost: s.product.trafficBoost,
         bugAccumulator: s.product.bugAccumulator,
       },
+      world: {
+        cash: s.world.cash,
+        rivals: s.world.rivals.map((r) => ({ ...r })),
+        campaign: s.world.campaign ? { ...s.world.campaign } : null,
+        offers: s.world.offers.map((o) => ({ ...o })),
+        activeContract: s.world.activeContract ? { ...s.world.activeContract } : null,
+        contractScoreBonus: s.world.contractScoreBonus,
+        completedContracts: [...s.world.completedContracts],
+        rank: s.world.rank,
+      },
       pipe: { ...s.pipe },
     };
   }
@@ -209,6 +269,7 @@ export class SimulationEngine {
   private freshCounters(): TickCounters {
     return {
       servedThisTick: 0,
+      absorbedThisTick: 0,
       failedThisTick: 0,
       overloadedThisTick: 0,
     };
