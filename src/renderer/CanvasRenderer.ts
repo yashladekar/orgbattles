@@ -64,13 +64,22 @@ export class CanvasRenderer {
     this.unsubscribers.push(
       events.on("PACKET_FAILED", (e) => {
         const p = progressToPoint(e.progress);
-        this.effects.push({ x: p.x, y: p.y, ttl: 0.5, kind: "fail" });
+        this.pushEffect({ x: p.x, y: p.y, ttl: 0.5, kind: "fail" });
       }),
       events.on("PACKET_ABSORBED", (e) => {
         const p = progressToPoint(e.progress);
-        this.effects.push({ x: p.x, y: p.y, ttl: 0.45, kind: "absorb" });
+        this.pushEffect({ x: p.x, y: p.y, ttl: 0.45, kind: "absorb" });
       }),
     );
+  }
+
+  resetEffects(): void {
+    this.effects = [];
+  }
+
+  private pushEffect(effect: Effect): void {
+    if (this.effects.length > 150) this.effects.shift();
+    this.effects.push(effect);
   }
 
   destroy(): void {

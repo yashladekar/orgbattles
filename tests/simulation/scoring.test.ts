@@ -24,19 +24,28 @@ describe("scoring system", () => {
     expect(engine.state.resources.score).toBe(0);
   });
 
-  it("shipping the feature multiplies the final score", () => {
+  it("shipping a feature multiplies the final score", () => {
     const engine = seedEngine(9);
     engine.applyCommand({ type: "PLACE_NODE", kind: "cache" });
     engine.applyCommand({ type: "PLACE_NODE", kind: "loadBalancer" });
-    runTicks(engine, 900);
-    engine.tick(); // demand opens at 30s
-    expect(engine.state.resources.demandOpen).toBe(true);
+    runTicks(engine, 240);
+    engine.tick(); // demand arrives at 8s
+    expect(
+      engine.state.product.demands.some((d) => d.featureId === "dark-mode"),
+    ).toBe(true);
+    engine.applyCommand({ type: "START_BUILD", featureId: "dark-mode" });
+    runTicks(engine, 180);
     engine.applyCommand({ type: "SHIP_FEATURE" });
-    expect(engine.state.resources.featureShipped).toBe(true);
-    expect(engine.state.resources.trafficBoostActive).toBe(true);
+    expect(engine.state.product.shipped).toContain("dark-mode");
+    expect(engine.state.product.scoreMultiplier).toBeCloseTo(1.2);
     runUntilEnd(engine);
     expect(engine.state.phase).toBe("victory");
-    expect(Math.abs(engine.state.resources.score - engine.state.resources.usersServed * 1.5)).toBeLessThan(1e-9);
+    expect(
+      Math.abs(
+        engine.state.resources.score -
+          engine.state.resources.usersServed * engine.state.product.scoreMultiplier,
+      ),
+    ).toBeLessThan(1e-9);
   });
 
   it("shipping boosts incoming traffic", () => {
@@ -46,10 +55,12 @@ describe("scoring system", () => {
       e.applyCommand({ type: "PLACE_NODE", kind: "cache" });
       e.applyCommand({ type: "PLACE_NODE", kind: "loadBalancer" });
     }
-    runTicks(shipped, 900);
-    runTicks(control, 900);
-    shipped.tick();
-    control.tick();
+    for (const e of [shipped, control]) {
+      runTicks(e, 240);
+      e.tick();
+      e.applyCommand({ type: "START_BUILD", featureId: "dark-mode" });
+      runTicks(e, 180);
+    }
     shipped.applyCommand({ type: "SHIP_FEATURE" });
     let shippedSpawns = 0;
     let controlSpawns = 0;
@@ -82,5 +93,7 @@ describe("scoring system", () => {
     expect(engine.state.tick).toBe(0);
     expect(engine.state.resources.usersServed).toBe(0);
     expect(engine.state.server.heat).toBe(0);
+    expect(engine.state.product.shipped).toHaveLength(0);
+    expect(engine.state.product.demands).toHaveLength(0);
   });
 });

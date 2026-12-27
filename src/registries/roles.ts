@@ -10,7 +10,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
   pm: {
     id: "pm",
     name: "Product Manager",
-    description: "Ship the feature when market demand appears — more traffic, bigger score.",
-    commands: ["SHIP_FEATURE"],
+    description: "Build features from customer demand, ship at the right moment, and squash bugs.",
+    commands: ["START_BUILD", "SHIP_FEATURE", "FIX_BUG"],
   },
 };

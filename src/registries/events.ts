@@ -12,11 +12,6 @@ export interface TrafficSpikeSpec {
   minSpeed: number;
   maxSpeed: number;
   phases: WavePhaseSpec[];
-  demandOpensAtSec: number;
-  demandWindowSec: number;
-  featureTrafficBoost: number;
-  featureScoreMultiplier: number;
-  featureTrustBonus: number;
   trustStart: number;
   trustLossPerFail: number;
   trustRecoverPerTick: number;
@@ -38,11 +33,6 @@ export const TRAFFIC_SPIKE_SPEC: TrafficSpikeSpec = {
     { name: "ramp", untilSec: 46, intensity: 1.5 },
     { name: "steady", untilSec: 60, intensity: 0.9 },
   ],
-  demandOpensAtSec: 30,
-  demandWindowSec: 15,
-  featureTrafficBoost: 0.3,
-  featureScoreMultiplier: 1.5,
-  featureTrustBonus: 5,
   trustStart: 100,
   trustLossPerFail: 0.08,
   trustRecoverPerTick: 0.01,

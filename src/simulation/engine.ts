@@ -1,5 +1,6 @@
 import { NODE_SPECS } from "@/registries/nodes";
 import { TRAFFIC_SPIKE_SPEC } from "@/registries/events";
+import { FEATURE_DEFS, PRODUCT_SPEC } from "@/registries/features";
 import { TICKS_PER_SEC } from "./constants";
 import type {
   NodeInstanceState,
@@ -12,8 +13,8 @@ import type { TickContext, TickCounters } from "./context";
 import { trafficSystem } from "./systems/traffic";
 import { throughputSystem } from "./systems/throughput";
 import { heatSystem } from "./systems/heat";
+import { productSystem } from "./systems/product";
 import { scoringSystem } from "./systems/scoring";
-import { demandSystem } from "./systems/demand";
 
 export class SimulationEngine {
   state: SimulationState;
@@ -57,10 +58,16 @@ export class SimulationEngine {
         usersServed: 0,
         trust: TRAFFIC_SPIKE_SPEC.trustStart,
         score: 0,
-        featureShipped: false,
-        trafficBoostActive: false,
-        demandOpen: false,
-        demandDeadlineTick: null,
+      },
+      product: {
+        demands: [],
+        buildSlots: Array.from({ length: PRODUCT_SPEC.buildSlots }, () => null),
+        shipped: [],
+        bugs: [],
+        techDebt: 0,
+        scoreMultiplier: 1,
+        trafficBoost: 0,
+        bugAccumulator: 0,
       },
       pipe: {
         id: "main",
@@ -88,8 +95,8 @@ export class SimulationEngine {
     trafficSystem(ctx);
     throughputSystem(ctx);
     heatSystem(ctx);
+    productSystem(ctx);
     scoringSystem(ctx);
-    demandSystem(ctx);
 
     this.state.tick++;
   }
@@ -114,20 +121,57 @@ export class SimulationEngine {
         this.state.nodes = this.state.nodes.filter((n) => n.id !== command.nodeId);
         return;
       }
+      case "START_BUILD": {
+        if (this.state.phase !== "running") return;
+        const product = this.state.product;
+        const def = FEATURE_DEFS[command.featureId];
+        if (!def) return;
+        const slotIndex = product.buildSlots.findIndex((s) => s === null);
+        if (slotIndex === -1) return;
+        const demandIndex = product.demands.findIndex(
+          (d) => d.featureId === command.featureId,
+        );
+        if (demandIndex === -1) return;
+        product.demands.splice(demandIndex, 1);
+        product.buildSlots[slotIndex] = {
+          featureId: command.featureId,
+          ticksLeft: def.buildTicks,
+          totalTicks: def.buildTicks,
+        };
+        this.events.emit({ type: "FEATURE_BUILD_STARTED", featureId: command.featureId });
+        return;
+      }
       case "SHIP_FEATURE": {
         if (this.state.phase !== "running") return;
-        const resources = this.state.resources;
-        if (!resources.demandOpen || resources.featureShipped) return;
-        resources.featureShipped = true;
-        resources.trafficBoostActive = true;
-        resources.trust = Math.min(
-          TRAFFIC_SPIKE_SPEC.trustStart,
-          resources.trust + TRAFFIC_SPIKE_SPEC.featureTrustBonus,
+        const product = this.state.product;
+        const slotIndex = product.buildSlots.findIndex(
+          (s) => s !== null && s.ticksLeft <= 0,
         );
-        resources.demandOpen = false;
-        resources.demandDeadlineTick = null;
-        this.events.emit({ type: "FEATURE_SHIPPED" });
-        this.events.emit({ type: "TRUST_CHANGED", trust: resources.trust });
+        if (slotIndex === -1) return;
+        const slot = product.buildSlots[slotIndex]!;
+        const def = FEATURE_DEFS[slot.featureId];
+        if (!def) return;
+        product.buildSlots[slotIndex] = null;
+        product.shipped.push(slot.featureId);
+        product.techDebt += def.techDebt;
+        product.scoreMultiplier *= def.scoreMultiplier;
+        product.trafficBoost += def.trafficBoost;
+        this.state.resources.trust = Math.min(
+          TRAFFIC_SPIKE_SPEC.trustStart,
+          this.state.resources.trust + def.trustBonus,
+        );
+        this.events.emit({ type: "FEATURE_SHIPPED", featureId: slot.featureId });
+        this.events.emit({ type: "TRUST_CHANGED", trust: this.state.resources.trust });
+        return;
+      }
+      case "FIX_BUG": {
+        if (this.state.phase !== "running") return;
+        const product = this.state.product;
+        const before = product.bugs.length;
+        product.bugs = product.bugs.filter((b) => b.id !== command.bugId);
+        if (product.bugs.length !== before) {
+          this.events.emit({ type: "BUG_FIXED", bugId: command.bugId });
+        }
         return;
       }
       case "RESTART": {
@@ -148,6 +192,16 @@ export class SimulationEngine {
       server: { ...s.server },
       wave: { ...s.wave },
       resources: { ...s.resources },
+      product: {
+        demands: s.product.demands.map((d) => ({ ...d })),
+        buildSlots: s.product.buildSlots.map((slot) => (slot ? { ...slot } : null)),
+        shipped: [...s.product.shipped],
+        bugs: s.product.bugs.map((b) => ({ ...b })),
+        techDebt: s.product.techDebt,
+        scoreMultiplier: s.product.scoreMultiplier,
+        trafficBoost: s.product.trafficBoost,
+        bugAccumulator: s.product.bugAccumulator,
+      },
       pipe: { ...s.pipe },
     };
   }

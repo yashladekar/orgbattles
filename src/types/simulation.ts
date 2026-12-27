@@ -1,4 +1,5 @@
 import type { NodeInstanceState } from "./nodes";
+import type { ProductBoardState } from "./product";
 
 export type GamePhase = "running" | "victory" | "defeat";
 export type PacketKind = "new" | "repeat";
@@ -34,10 +35,6 @@ export interface ResourcesState {
   usersServed: number;
   trust: number;
   score: number;
-  featureShipped: boolean;
-  trafficBoostActive: boolean;
-  demandOpen: boolean;
-  demandDeadlineTick: number | null;
 }
 
 export interface PipeState {
@@ -57,6 +54,7 @@ export interface SimulationState {
   server: ServerState;
   wave: WaveState;
   resources: ResourcesState;
+  product: ProductBoardState;
   pipe: PipeState;
   defeatReason: "crash" | "trust" | null;
 }

@@ -2,11 +2,11 @@
 
 import type { SimulationState } from "@/types";
 import { TICKS_PER_SEC } from "@/simulation/constants";
+import { FEATURE_DEFS } from "@/registries/features";
 import { heatColor } from "@/renderer/CanvasRenderer";
 
 interface HudProps {
   snapshot: SimulationState;
-  onShip: () => void;
   onRestart: () => void;
 }
 
@@ -35,21 +35,36 @@ function Bar({
   );
 }
 
-export function Hud({ snapshot, onShip, onRestart }: HudProps) {
+export function Hud({ snapshot, onRestart }: HudProps) {
   const s = snapshot;
   const secsLeft = Math.max(0, Math.ceil((s.totalTicks - s.tick) / TICKS_PER_SEC));
   const surge = s.wave.intensity > 1.5 && s.phase === "running";
-  const demandSecsLeft =
-    s.resources.demandDeadlineTick !== null
-      ? Math.max(0, Math.ceil((s.resources.demandDeadlineTick - s.tick) / TICKS_PER_SEC))
-      : 0;
+  const score =
+    s.phase === "running"
+      ? Math.round(s.resources.usersServed * s.product.scoreMultiplier)
+      : Math.round(s.resources.score);
 
   return (
     <>
       <div className="hud-top">
         <div className="hud-block">
           <span className="hud-timer">SURVIVE {secsLeft}s</span>
-          {s.resources.featureShipped && <span className="hud-chip">FEATURE LIVE x1.5</span>}
+          <span className="hud-chips">
+            {s.product.shipped.map((id) => {
+              const def = FEATURE_DEFS[id];
+              if (!def) return null;
+              return (
+                <span key={id} className="hud-chip" style={{ color: def.color }}>
+                  {def.name}
+                </span>
+              );
+            })}
+            {s.product.scoreMultiplier > 1 && (
+              <span className="hud-chip hud-chip-mult">
+                x{s.product.scoreMultiplier.toFixed(2)}
+              </span>
+            )}
+          </span>
         </div>
         <div className="hud-block hud-gauge">
           <Bar
@@ -64,7 +79,7 @@ export function Hud({ snapshot, onShip, onRestart }: HudProps) {
         </div>
         <div className="hud-block">
           <span className="hud-score">
-            SCORE <b>{Math.round(s.resources.score)}</b>
+            SCORE <b>{score}</b>
           </span>
           <span className="hud-sub">served {s.resources.usersServed}</span>
         </div>
@@ -72,26 +87,18 @@ export function Hud({ snapshot, onShip, onRestart }: HudProps) {
 
       {surge && <div className="surge-banner">VIRAL SURGE — INCOMING TRAFFIC SPIKE!</div>}
 
-      {s.resources.demandOpen && !s.resources.featureShipped && s.phase === "running" && (
-        <div className="demand-card">
-          <div className="demand-title">MARKET DEMAND — PM</div>
-          <div className="demand-body">
-            Users are begging for <b>Dark Mode</b>. Ship it now?
-          </div>
-          <div className="demand-hint">
-            +30% traffic, <b>x1.5 final score</b> · expires in {demandSecsLeft}s
-          </div>
-          <button className="ship-button" onClick={onShip}>
-            SHIP FEATURE
-          </button>
-        </div>
-      )}
-
       {s.phase === "victory" && (
         <div className="overlay">
           <div className="overlay-title">SYSTEM SURVIVED</div>
           <div className="overlay-score">
             Score: <b>{Math.round(s.resources.score)}</b> users served
+            {s.product.shipped.length > 0 && (
+              <span>
+                {" "}
+                · shipped {s.product.shipped.length} feature
+                {s.product.shipped.length > 1 ? "s" : ""}
+              </span>
+            )}
           </div>
           <button className="restart-button" onClick={onRestart}>
             PLAY AGAIN

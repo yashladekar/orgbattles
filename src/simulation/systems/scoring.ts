@@ -19,9 +19,7 @@ export function scoringSystem(ctx: TickContext): void {
   }
 
   if (state.tick >= state.totalTicks && state.phase === "running") {
-    resources.score =
-      resources.usersServed *
-      (resources.featureShipped ? spec.featureScoreMultiplier : 1);
+    resources.score = resources.usersServed * state.product.scoreMultiplier;
     state.phase = "victory";
     ctx.events.emit({ type: "GAME_VICTORY", score: resources.score });
   }

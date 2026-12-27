@@ -11,6 +11,7 @@ export interface DragState {
 interface InputOptions {
   getSnapshot: () => SimulationState;
   dispatch: (command: UserCommand) => void;
+  isActive: () => boolean;
 }
 
 const CARD_W = 240;
@@ -30,6 +31,7 @@ export function attachInput(
   };
 
   const onPointerDown = (e: PointerEvent) => {
+    if (!options.isActive()) return;
     const p = toLogical(e);
     const snap = options.getSnapshot();
     if (snap.phase !== "running") return;

@@ -9,8 +9,12 @@ export type DomainEvent =
   | { type: "TRUST_CHANGED"; trust: number }
   | { type: "TRAFFIC_SURGE_STARTED" }
   | { type: "TRAFFIC_SURGE_ENDED" }
-  | { type: "MARKET_DEMAND_OPENED"; deadlineTick: number }
-  | { type: "MARKET_DEMAND_EXPIRED" }
-  | { type: "FEATURE_SHIPPED" }
+  | { type: "DEMAND_ARRIVED"; featureId: string }
+  | { type: "FEATURE_BUILD_STARTED"; featureId: string }
+  | { type: "FEATURE_BUILD_COMPLETED"; featureId: string }
+  | { type: "FEATURE_SHIPPED"; featureId: string }
+  | { type: "BUG_FILED"; bugId: number }
+  | { type: "BUG_FIXED"; bugId: number }
+  | { type: "BUG_ESCAPED"; bugId: number }
   | { type: "GAME_VICTORY"; score: number }
   | { type: "GAME_DEFEAT"; reason: "crash" | "trust" };

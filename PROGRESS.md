@@ -6,6 +6,9 @@
 - Starter Roles: Architect + PM
 - Monetization Model: EntitlementService stub, no paywalls in core loop (pending design)
 - Package Manager: pnpm
+- Product Board loop: Build → Ship → Bugs (drag demand into build slot → timer → Ship → bug tickets to fix; tech debt raises bug rate)
+- View architecture: toggle tabs on one canvas (Server Room ↔ Product Board), shared HUD on both
+- Balance targets (locked by tests): none crashes mid-surge · one node ~70-90 peak heat · both nodes <30 heat & trust ≥98
 
 ## Session Log
 
@@ -29,3 +32,18 @@
   1. Juice pass (screen shake on crash, packet trails, sound hooks) — optional.
   2. Second layer: `product-board` view or deeper Architect wiring (multiple servers/pipes).
   3. Balance pass on surge intensity with user playtesting.
+
+### 2026-12-27 — Phase 2: Surge balance pass + Product Board layer (COMPLETE)
+- **Goal:** Fix surge modeling artifacts, retune to target difficulty, and add the PM Product Board.
+- **Decisions made (user):** Board loop = Build → Ship → Bugs; toggle views on one canvas; balance = both nodes comfortable, one tense, none crashes.
+- **Files changed:**
+  - Balance (2bc6a56): fractional cache accumulator (0.65/tick), integer `queueCapacity` 2 replacing dead fractional buffer, token-bank instant capacity (2-tick bank) to smooth burst clustering, overload heat counted per queued/failed packet, ramp phases (steady 0.9 → ramp 1.5 → surge 2.5 → ramp 1.5 → steady 0.9), `heatPerOverload` 0.18; `tests/simulation/balance.test.ts` locks the difficulty curve
+  - Product board: `src/types/product.ts`, `src/registries/features.ts` (FEATURE_DEFS ×3, PRODUCT_SPEC schedule/slots/SLA/debt), `src/simulation/systems/product.ts` (demand schedule, build progress, deterministic bug accumulator, bug SLA/escape), engine commands `START_BUILD`/`FIX_BUG` + reworked `SHIP_FEATURE`, traffic boost + score multiplier from shipped features; `demand.ts` removed
+  - UI: `ProductBoardRenderer.ts` + `boardInput.ts` (drag demand→slot, ship button, click bug to fix), `ViewTabs.tsx` with pending badge, HUD rework (shipped chips, live score × multiplier), `isActive` guards on inputs, effects reset off-screen
+  - Tests: 29/29 (`product.test.ts` + rewritten scoring tests + balance regressions)
+- **Verified:** typecheck, lint, build green. Browser playthrough: toggle views; drag demand → build progress → READY → Ship (chips, x1.20, tech debt 1, live score 2281→2737); bug filed after ~20s → click → fixed (badge 3→2); escape/trust covered by unit test; victory + score with features; layout clean during surge.
+- **Tuning notes:** small trust bleed remains when one node is placed (by design — "tense"); shipping a feature during the surge adds +traffic and can push heat into the danger zone (intended risk). All numbers in `src/registries/`.
+- **Recommended next loop focus:**
+  1. `world-map` layer (rival clans / leaderboards) or multi-slot build queue + WIP limits.
+  2. Balance pass on feature/def trading (trafficBoost vs bug rate) with playtesting.
+  3. Juice pass (sound hooks, crash shake, bug pop animations).

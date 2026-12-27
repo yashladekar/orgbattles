@@ -28,7 +28,7 @@ export function trafficSystem(ctx: TickContext): void {
   wave.phaseIndex = phaseIndex;
   wave.intensity = spec.phases[phaseIndex].intensity;
 
-  const boost = state.resources.trafficBoostActive ? 1 + spec.featureTrafficBoost : 1;
+  const boost = 1 + state.product.trafficBoost;
   const spawnRate = (spec.baseSpawnPerSec * wave.intensity * boost) / tps;
   wave.spawnAccumulator += spawnRate;
 
