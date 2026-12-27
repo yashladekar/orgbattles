@@ -33,6 +33,7 @@ export class SimulationEngine {
       phase: "running",
       seed,
       nextId: 1,
+      cacheAccumulator: 0,
       packets: [],
       nodes: [
         { id: 0, kind: "server", segmentId: null },
@@ -43,6 +44,7 @@ export class SimulationEngine {
         fireTicksLeft: 0,
         crashed: false,
         warned: false,
+        capacityTokens: 0,
       },
       wave: {
         phaseIndex: 0,
@@ -152,10 +154,9 @@ export class SimulationEngine {
 
   private freshCounters(): TickCounters {
     return {
-      arrivals: 0,
       servedThisTick: 0,
       failedThisTick: 0,
-      cacheBudget: 0,
+      overloadedThisTick: 0,
     };
   }
 }

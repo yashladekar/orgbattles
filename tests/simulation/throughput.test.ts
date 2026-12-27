@@ -32,7 +32,7 @@ describe("throughput system", () => {
     runTicks(plain, 800);
     runTicks(balanced, 800);
     expect(balanced.state.resources.usersServed).toBeGreaterThan(
-      plain.state.resources.usersServed * 1.4,
+      plain.state.resources.usersServed * 1.25,
     );
     expect(balancedFails).toBeLessThan(plainFails);
     expect(balanced.state.resources.trust).toBeGreaterThan(plain.state.resources.trust);

@@ -1,5 +1,5 @@
 import type { TickContext } from "../context";
-import { getCapacity, getServerSpec } from "../context";
+import { getServerSpec } from "../context";
 
 export function heatSystem(ctx: TickContext): void {
   const { state, counters } = ctx;
@@ -22,7 +22,7 @@ export function heatSystem(ctx: TickContext): void {
     return;
   }
 
-  const overload = Math.max(0, counters.arrivals - getCapacity(ctx));
+  const overload = counters.overloadedThisTick;
   server.heat += counters.servedThisTick * spec.heatPerPacket + overload * spec.heatPerOverload;
   server.heat -= spec.decayPerTick;
   server.heat = Math.max(0, Math.min(spec.maxHeat, server.heat));

@@ -12,7 +12,8 @@ export interface BaseNodeSpec {
 export interface ServerNodeSpec extends BaseNodeSpec {
   kind: "server";
   capacityPerTick: number;
-  bufferPerTick: number;
+  tokenBankTicks: number;
+  queueCapacity: number;
   maxHeat: number;
   warningHeatRatio: number;
   heatPerPacket: number;

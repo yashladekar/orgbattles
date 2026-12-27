@@ -19,6 +19,7 @@ export interface ServerState {
   fireTicksLeft: number;
   crashed: boolean;
   warned: boolean;
+  capacityTokens: number;
 }
 
 export interface WaveState {
@@ -50,6 +51,7 @@ export interface SimulationState {
   phase: GamePhase;
   seed: number;
   nextId: number;
+  cacheAccumulator: number;
   packets: PacketState[];
   nodes: NodeInstanceState[];
   server: ServerState;

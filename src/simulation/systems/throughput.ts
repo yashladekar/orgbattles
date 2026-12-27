@@ -6,23 +6,40 @@ export function throughputSystem(ctx: TickContext): void {
   const serverPos = state.pipe.serverPos;
   const serverSpec = getServerSpec(ctx);
   const capacity = getCapacity(ctx);
-  const buffer = serverSpec.bufferPerTick;
   const hasCache = hasPlacedNode(ctx, "cache");
   const down = state.server.onFire || state.server.crashed;
 
-  counters.cacheBudget = hasCache ? getCacheSpec(ctx).capacityPerTick : 0;
+  if (hasCache) {
+    state.cacheAccumulator += getCacheSpec(ctx).capacityPerTick;
+  } else {
+    state.cacheAccumulator = 0;
+  }
 
+  // Instant-service capacity accumulates in a small token bank so bursty
+  // arrivals average out instead of hitting a hard per-tick cliff.
+  const tokenCap = capacity * serverSpec.tokenBankTicks;
+  state.server.capacityTokens = Math.min(tokenCap, state.server.capacityTokens + capacity);
+
+  // Pass 1: drain the server queue (packets being processed).
+  let queueOccupancy = 0;
+  for (const packet of state.packets) {
+    if (packet.status !== "processing") continue;
+    packet.processTicksLeft--;
+    if (packet.processTicksLeft <= 0) {
+      packet.status = "served";
+      packet.progress = serverPos + packet.speedPerTick;
+      counters.servedThisTick++;
+      state.resources.usersServed++;
+      ctx.events.emit({ type: "PACKET_SERVED", packetId: packet.id });
+    } else {
+      queueOccupancy++;
+    }
+  }
+
+  // Pass 2: move packets, admit at the server gate, finish served packets.
   const remaining: typeof state.packets = [];
   for (const packet of state.packets) {
     if (packet.status === "processing") {
-      packet.processTicksLeft--;
-      if (packet.processTicksLeft <= 0) {
-        packet.status = "served";
-        packet.progress = serverPos + packet.speedPerTick;
-        counters.servedThisTick++;
-        state.resources.usersServed++;
-        ctx.events.emit({ type: "PACKET_SERVED", packetId: packet.id });
-      }
       remaining.push(packet);
       continue;
     }
@@ -57,27 +74,30 @@ export function throughputSystem(ctx: TickContext): void {
       continue;
     }
 
-    if (packet.kind === "repeat" && hasCache && counters.cacheBudget > 0) {
-      counters.cacheBudget--;
+    if (packet.kind === "repeat" && hasCache && state.cacheAccumulator >= 1) {
+      state.cacheAccumulator -= 1;
       state.resources.usersServed++;
       ctx.events.emit({ type: "PACKET_ABSORBED", packetId: packet.id, progress: serverPos });
       continue;
     }
 
-    counters.arrivals++;
-    if (counters.arrivals <= capacity) {
+    if (state.server.capacityTokens >= 1) {
+      state.server.capacityTokens -= 1;
       packet.status = "served";
       counters.servedThisTick++;
       state.resources.usersServed++;
       ctx.events.emit({ type: "PACKET_SERVED", packetId: packet.id });
       remaining.push(packet);
-    } else if (counters.arrivals <= capacity + buffer) {
+    } else if (queueOccupancy < serverSpec.queueCapacity) {
+      queueOccupancy++;
       packet.status = "processing";
       packet.processTicksLeft = ctx.spec.processDelayTicks;
       packet.progress = serverPos;
       remaining.push(packet);
+      counters.overloadedThisTick++;
     } else {
       counters.failedThisTick++;
+      counters.overloadedThisTick++;
       ctx.events.emit({ type: "PACKET_FAILED", packetId: packet.id, progress: serverPos });
     }
   }

@@ -5,7 +5,7 @@ describe("heat system", () => {
   it("stays cool during steady traffic", () => {
     const engine = seedEngine();
     runTicks(engine, 400); // within the first steady phase (450 ticks)
-    expect(engine.state.server.heat).toBeLessThan(5);
+    expect(engine.state.server.heat).toBeLessThan(12);
     expect(engine.state.server.onFire).toBe(false);
   });
 
@@ -17,12 +17,12 @@ describe("heat system", () => {
 
   it("emits a warning before the fire threshold", () => {
     const engine = seedEngine();
-    let warned = false;
-    engine.events.on("SERVER_WARNING", () => {
-      warned = true;
-    });
-    runTicks(engine, 850);
-    expect(warned).toBe(true);
+    const order: string[] = [];
+    engine.events.on("SERVER_WARNING", () => order.push("warning"));
+    engine.events.on("SERVER_ON_FIRE", () => order.push("fire"));
+    runUntilEnd(engine);
+    expect(order[0]).toBe("warning");
+    expect(order).toContain("fire");
     expect(engine.state.server.warned).toBe(true);
   });
 

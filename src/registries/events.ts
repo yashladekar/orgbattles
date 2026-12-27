@@ -33,7 +33,9 @@ export const TRAFFIC_SPIKE_SPEC: TrafficSpikeSpec = {
   maxSpeed: 0.0125,
   phases: [
     { name: "steady", untilSec: 15, intensity: 0.9 },
-    { name: "surge", untilSec: 45, intensity: 2.4 },
+    { name: "ramp", untilSec: 20, intensity: 1.5 },
+    { name: "surge", untilSec: 42, intensity: 2.5 },
+    { name: "ramp", untilSec: 46, intensity: 1.5 },
     { name: "steady", untilSec: 60, intensity: 0.9 },
   ],
   demandOpensAtSec: 30,

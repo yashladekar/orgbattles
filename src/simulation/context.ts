@@ -10,10 +10,9 @@ import type { EventBus } from "./events";
 import type { RNG } from "./rng";
 
 export interface TickCounters {
-  arrivals: number;
   servedThisTick: number;
   failedThisTick: number;
-  cacheBudget: number;
+  overloadedThisTick: number;
 }
 
 export interface TickContext {
