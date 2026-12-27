@@ -36,6 +36,17 @@ export function TitleScreen({ onStart, muted, onToggleMute }: TitleScreenProps) 
             <span>Build, ship, and squash bugs on the board</span>
           </div>
         </div>
+        <div className="title-role">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18" />
+            <path d="M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z" />
+          </svg>
+          <div>
+            <b>Growth</b>
+            <span>Launch campaigns &amp; close contracts against rivals</span>
+          </div>
+        </div>
       </div>
 
       <button className="start-button" onClick={onStart}>
@@ -43,7 +54,7 @@ export function TitleScreen({ onStart, muted, onToggleMute }: TitleScreenProps) 
       </button>
 
       <div className="title-hints">
-        Survive the 60s Viral Surge · watch the heat · ship features · keep trust alive
+        Survive the 60s Viral Surge · watch the heat · ship features · outgrow rival guilds
       </div>
 
       <button className="title-mute" onClick={onToggleMute} aria-label={muted ? "Unmute sound" : "Mute sound"}>

@@ -16,6 +16,11 @@ export type SoundName =
   | "bugFiled"
   | "bugFixed"
   | "bugEscaped"
+  | "campaignStart"
+  | "contractOffer"
+  | "contractComplete"
+  | "contractFail"
+  | "rivalCampaign"
   | "trust"
   | "victory"
   | "defeat";
@@ -140,6 +145,27 @@ export class SoundEngine {
         break;
       case "bugEscaped":
         this.tone(340, 0.32, { type: "sawtooth", gain: 0.1, slideTo: 110 });
+        break;
+      case "campaignStart":
+        this.tone(170, 0.4, { type: "sawtooth", gain: 0.07, slideTo: 560 });
+        this.noise(0.28, { gain: 0.05, filter: 1100 });
+        break;
+      case "contractOffer":
+        this.tone(740, 0.14, { type: "sine", gain: 0.08 });
+        this.tone(988, 0.24, { type: "sine", gain: 0.08, delay: 0.11 });
+        break;
+      case "contractComplete":
+        this.tone(660, 0.09, { type: "triangle", gain: 0.1 });
+        this.tone(880, 0.09, { type: "triangle", gain: 0.1, delay: 0.07 });
+        this.tone(1100, 0.24, { type: "triangle", gain: 0.12, delay: 0.14 });
+        this.tone(1320, 0.3, { type: "sine", gain: 0.06, delay: 0.2 });
+        break;
+      case "contractFail":
+        this.tone(220, 0.26, { type: "sawtooth", gain: 0.09, slideTo: 90 });
+        break;
+      case "rivalCampaign":
+        this.tone(130, 0.32, { type: "square", gain: 0.04 });
+        this.tone(104, 0.42, { type: "square", gain: 0.045, delay: 0.2 });
         break;
       case "trust":
         this.tone(120, 0.11, { type: "sine", gain: 0.1, slideTo: 70 });

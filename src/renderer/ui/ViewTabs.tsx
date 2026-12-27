@@ -2,7 +2,7 @@
 
 import type { SimulationState } from "@/types";
 
-export type ViewKind = "server-room" | "product-board";
+export type ViewKind = "server-room" | "product-board" | "world-map";
 
 interface ViewTabsProps {
   view: ViewKind;
@@ -30,14 +30,26 @@ function IconBulb() {
   );
 }
 
+function IconGlobe() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18" />
+      <path d="M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z" />
+    </svg>
+  );
+}
+
 export function ViewTabs({ view, onChange, snapshot }: ViewTabsProps) {
-  let pending = 0;
+  let pmPending = 0;
+  let offers = 0;
   if (snapshot) {
     const p = snapshot.product;
-    pending =
+    pmPending =
       p.demands.length +
       p.bugs.length +
       p.buildSlots.filter((s) => s !== null && s.ticksLeft <= 0).length;
+    offers = snapshot.world.offers.length;
   }
 
   return (
@@ -55,7 +67,15 @@ export function ViewTabs({ view, onChange, snapshot }: ViewTabsProps) {
       >
         <IconBulb />
         PRODUCT BOARD <span className="view-tab-role">PM</span>
-        {pending > 0 && <span className="view-tab-badge">{pending}</span>}
+        {pmPending > 0 && <span className="view-tab-badge">{pmPending}</span>}
+      </button>
+      <button
+        className={`view-tab ${view === "world-map" ? "active" : ""}`}
+        onClick={() => onChange("world-map")}
+      >
+        <IconGlobe />
+        WORLD MAP <span className="view-tab-role">Growth</span>
+        {offers > 0 && <span className="view-tab-badge">{offers}</span>}
       </button>
     </div>
   );

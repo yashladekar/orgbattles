@@ -6,8 +6,10 @@ import { LocalLoop } from "@/network/LocalLoop";
 import { SoundEngine } from "@/audio/SoundEngine";
 import { CanvasRenderer } from "@/renderer/CanvasRenderer";
 import { ProductBoardRenderer } from "@/renderer/ProductBoardRenderer";
+import { WorldMapRenderer } from "@/renderer/WorldMapRenderer";
 import { attachInput } from "@/renderer/input";
 import { attachBoardInput } from "@/renderer/boardInput";
+import { attachWorldInput } from "@/renderer/worldInput";
 import { Hud } from "@/renderer/ui/Hud";
 import { TitleScreen } from "@/renderer/ui/TitleScreen";
 import { ViewTabs, type ViewKind } from "@/renderer/ui/ViewTabs";
@@ -71,6 +73,7 @@ export default function GamePage() {
     const renderer = new CanvasRenderer(canvas, loop.events);
     rendererRef.current = renderer;
     const board = new ProductBoardRenderer(canvas);
+    const world = new WorldMapRenderer(canvas);
     const input = attachInput(canvas, {
       getSnapshot: () => loop.state,
       dispatch: (command) => {
@@ -84,6 +87,11 @@ export default function GamePage() {
       getSnapshot: () => loop.state,
       dispatch: (command) => loop.dispatch(command),
       isActive: () => viewRef.current === "product-board",
+    });
+    const worldInput = attachWorldInput(canvas, {
+      getSnapshot: () => loop.state,
+      dispatch: (command) => loop.dispatch(command),
+      isActive: () => viewRef.current === "world-map",
     });
 
     const events = loop.events;
@@ -102,6 +110,11 @@ export default function GamePage() {
       events.on("BUG_FILED", () => sound.play("bugFiled")),
       events.on("BUG_FIXED", () => sound.play("bugFixed")),
       events.on("BUG_ESCAPED", () => sound.play("bugEscaped")),
+      events.on("CAMPAIGN_STARTED", () => sound.play("campaignStart")),
+      events.on("CONTRACT_OFFERED", () => sound.play("contractOffer")),
+      events.on("CONTRACT_COMPLETED", () => sound.play("contractComplete")),
+      events.on("CONTRACT_FAILED", () => sound.play("contractFail")),
+      events.on("RIVAL_CAMPAIGN_STARTED", () => sound.play("rivalCampaign")),
       events.on("TRUST_CHANGED", () => sound.play("trust")),
       events.on("GAME_VICTORY", () => sound.play("victory")),
       events.on("GAME_DEFEAT", () => sound.play("defeat")),
@@ -115,8 +128,10 @@ export default function GamePage() {
       }
       if (viewRef.current === "server-room") {
         renderer.draw(state, input.drag);
-      } else {
+      } else if (viewRef.current === "product-board") {
         board.draw(state, boardInput.drag);
+      } else {
+        world.draw(state);
       }
       setSnapshot(state);
       setPeakHeat(peakHeatRef.current);
@@ -126,6 +141,7 @@ export default function GamePage() {
       loop.stop();
       input.detach();
       boardInput.detach();
+      worldInput.detach();
       renderer.destroy();
       for (const unsub of soundUnsubs) unsub();
       loopRef.current = null;
@@ -197,6 +213,9 @@ export default function GamePage() {
         </span>
         <span>
           <b>PM</b> — build &amp; ship features, squash bugs on the Product Board
+        </span>
+        <span>
+          <b>GROWTH</b> — launch campaigns &amp; close contracts on the World Map
         </span>
       </div>
     </main>

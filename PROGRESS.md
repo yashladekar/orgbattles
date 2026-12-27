@@ -3,11 +3,12 @@
 ## Locked Decisions
 - Renderer / Stack: Next.js (App Router) + React + TypeScript + HTML5 Canvas 2D (PixiJS/Phaser as future upgrade path)
 - First Milestone: "Heat & Rescue" — single server-room screen, survive a 60-second traffic spike
-- Starter Roles: Architect + PM
+- Roles: Architect + PM + Growth (3 registry entries)
 - Monetization Model: EntitlementService stub, no paywalls in core loop (pending design)
 - Package Manager: pnpm
 - Product Board loop: Build → Ship → Bugs (drag demand into build slot → timer → Ship → bug tickets to fix; tech debt raises bug rate)
-- View architecture: toggle tabs on one canvas (Server Room ↔ Product Board), shared HUD on both
+- View architecture: 3-layer toggle tabs on one canvas (Server Room ↔ Product Board ↔ World Map), shared HUD
+- World Map loop: rivals race on users · marketing waves ($400 → +45% traffic 12s) · timed B2B contract offers ($ + score %) · cash income $0.2/served user
 - Balance targets (locked by tests): none crashes mid-surge · one node ~70-90 peak heat · both nodes <30 heat & trust ≥98
 - Art direction: "Neon Ops Room" — procedural Canvas 2D (no asset files), Geist fonts, neon glows/particles
 - Game feel: full juice — animations, particles, screen shake, procedural Web Audio SFX with mute toggle
@@ -69,3 +70,16 @@
   1. `world-map` layer (rivals / leaderboards) — the last of the 3-layer architecture.
   2. Multi-slot build queue + WIP limits on the Product Board.
   3. Playtest-driven balance tweaks (feature trading, surge feel).
+
+### 2026-12-27 — Phase 4: World Map layer — rivals, campaigns, contracts (COMPLETE)
+- **Goal:** Build the third layer of the 3-layer view architecture with the full CEO/Growth loop.
+- **Decisions made (user):** Rivals + Campaigns + Contracts scope; new Growth role; rank + contract bonuses feed final score; no new fail conditions.
+- **Files changed:**
+  - Sim (f2cfd4c): `src/types/world.ts`, `src/registries/world.ts` (WORLD_SPEC, RIVAL_CLANS, CONTRACTS, PLAYER_CLAN — all tunables), `src/simulation/systems/world.ts`; commands LAUNCH_CAMPAIGN / ACCEPT_CONTRACT; growth role registry entry; tick order world-before-scoring; traffic campaign boost × feature boost; victory score = served × product × (1+contract) × rankBonus (#1 1.25 / #2 1.15 / #3 1.0); 9 world tests + scoring formula test updates → 39/39
+  - UI: `src/renderer/WorldMapRenderer.ts` (holographic dot-matrix map, clan HQ markers with momentum/campaign pulse, treasury, marketing wave card, B2B contract slot, live guild ranking w/ bars + rank-bonus footnote), `src/renderer/worldInput.ts` (campaign + accept button hit-testing), ViewTabs third tab + offer badge, TitleScreen 3 role cards, HUD cash/rank sub-line + live score incl. world multipliers + RANK column in result panels, 5 new SFX cues (campaignStart/contractOffer/contractComplete/contractFail/rivalCampaign), page wiring + role-strip Growth hint
+- **Verified:** typecheck/lint/build green. Browser pass: title 3 roles; world tab renders map/ranking/treasury/campaign card; campaign launch → $500→$176, LIVE progress bar, marker pulse; contract offer card + countdown → ACCEPT → completed → +$450 + 8% score; rank updated live #3→#2; final score 2899×1.15×1.08=3601 with RANK #2 column; console clean.
+- **Tuning notes:** campaign during the peak surge with both nodes can overheat the server (by design — launch in steady/ramp windows); rival pace is data in `src/registries/world.ts` (Pixel Forge ≈2480, Cloud Titans ≈3030 at 60s; both-nodes baseline ≈2700 → #2, features/campaign needed for #1).
+- **Recommended next loop focus:**
+  1. Playtest balance pass across all 3 layers (rival pace vs player growth curve).
+  2. Multi-slot build queue + WIP limits; more features/contracts content in registries.
+  3. Meta layer: persistent guild progression / leaderboards between rounds.

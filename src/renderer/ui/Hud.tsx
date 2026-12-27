@@ -3,6 +3,7 @@
 import type { SimulationState } from "@/types";
 import { TICKS_PER_SEC } from "@/simulation/constants";
 import { FEATURE_DEFS } from "@/registries/features";
+import { WORLD_SPEC } from "@/registries/world";
 import { heatColor } from "@/renderer/CanvasRenderer";
 import { PALETTE } from "@/renderer/palette";
 
@@ -71,9 +72,14 @@ export function Hud({ snapshot, onRestart, peakHeat }: HudProps) {
   const heatPct = Math.round(s.server.heat);
   const hColor = heatColor(s.server.heat / 100);
   const tColor = s.resources.trust > 50 ? PALETTE.cyan : s.resources.trust > 25 ? PALETTE.amber : PALETTE.red;
+  const rankBonus =
+    WORLD_SPEC.rankBonuses[
+      Math.max(0, Math.min(WORLD_SPEC.rankBonuses.length - 1, s.world.rank - 1))
+    ];
+  const worldMult = (1 + s.world.contractScoreBonus) * rankBonus;
   const score =
     s.phase === "running"
-      ? Math.round(s.resources.usersServed * s.product.scoreMultiplier)
+      ? Math.round(s.resources.usersServed * s.product.scoreMultiplier * worldMult)
       : Math.round(s.resources.score);
 
   return (
@@ -137,7 +143,9 @@ export function Hud({ snapshot, onRestart, peakHeat }: HudProps) {
             <span className="hud-label">SCORE</span>
           </div>
           <div className="hud-big hud-score-num">{score}</div>
-          <div className="hud-sub">served {s.resources.usersServed}</div>
+          <div className="hud-sub">
+            served {s.resources.usersServed} · ${Math.round(s.world.cash)} · #{s.world.rank}
+          </div>
         </div>
       </div>
 
@@ -160,6 +168,10 @@ export function Hud({ snapshot, onRestart, peakHeat }: HudProps) {
               <div>
                 <span>peak heat</span>
                 <b>{Math.round(peakHeat)}%</b>
+              </div>
+              <div>
+                <span>rank</span>
+                <b>#{s.world.rank}</b>
               </div>
             </div>
             <button className="restart-button" onClick={onRestart}>
@@ -186,6 +198,10 @@ export function Hud({ snapshot, onRestart, peakHeat }: HudProps) {
               <div>
                 <span>peak heat</span>
                 <b>{Math.round(peakHeat)}%</b>
+              </div>
+              <div>
+                <span>rank</span>
+                <b>#{s.world.rank}</b>
               </div>
             </div>
             <button className="restart-button" onClick={onRestart}>
