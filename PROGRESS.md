@@ -9,6 +9,9 @@
 - Product Board loop: Build → Ship → Bugs (drag demand into build slot → timer → Ship → bug tickets to fix; tech debt raises bug rate)
 - View architecture: toggle tabs on one canvas (Server Room ↔ Product Board), shared HUD on both
 - Balance targets (locked by tests): none crashes mid-surge · one node ~70-90 peak heat · both nodes <30 heat & trust ≥98
+- Art direction: "Neon Ops Room" — procedural Canvas 2D (no asset files), Geist fonts, neon glows/particles
+- Game feel: full juice — animations, particles, screen shake, procedural Web Audio SFX with mute toggle
+- Entry: title screen with START SHIFT (round starts on click)
 
 ## Session Log
 
@@ -47,3 +50,22 @@
   1. `world-map` layer (rival clans / leaderboards) or multi-slot build queue + WIP limits.
   2. Balance pass on feature/def trading (trafficBoost vs bug rate) with playtesting.
   3. Juice pass (sound hooks, crash shake, bug pop animations).
+
+### 2026-12-27 — Phase 3: "Neon Ops Room" visual + game-feel overhaul (COMPLETE)
+- **Goal:** Make the game look and feel like a game — art direction, animation/juice, procedural SFX, title screen.
+- **Decisions made (user):** Neon Ops Room art style; full juice incl. SFX; title screen with START SHIFT.
+- **Files changed:**
+  - New `src/renderer/palette.ts` — neon palette tokens, alpha/hex helpers, easing, `monoFont`/`sansFont` (Geist in canvas), shared backdrop + vignette
+  - `CanvasRenderer.ts` rewrite (same LAYOUT/exports): glowing portal source with pulsing rings, chevron conduit with flow glow, orb packets with trails, server tower (LED row, vents, segmented heat meter, smoke/ember particle emission, animated flames, crashed state), users terminal with "+N" popups, node props with glyph icons + snap-in easeOutBack, blueprint tray cards, particle pool (smoke/ember/spark/ring/flash/popup), screen shake (fire/crash + rumble), trust-loss popups, red surge edge-pulse; placed node positions nudged (cache 0.33, LB 0.42) to clear the tower
+  - `ProductBoardRenderer.ts` restyle: section labels w/ accent bars, feature cards w/ colored stat segments, glowing READY slot + gradient ship button, shipped pills, 6-segment debt meter, red glow bug alerts w/ urgent pulse
+  - `Hud.tsx` restyle: glass panels w/ SVG icons (clock/flame/shield/star), 12-segment LED bars, big numbers, result panels (score + stats: users served, features shipped, peak heat) with pop-in animation
+  - `ViewTabs.tsx` restyle (segmented pill, icons, glowing active, pulsing badge); mute button in top controls
+  - New `src/audio/SoundEngine.ts` — procedural Web Audio synth (20 cue recipes, per-cue throttles, lazy unlock on START gesture, muted persisted to localStorage)
+  - New `src/renderer/ui/TitleScreen.tsx` — neon wordmark, role cards, START SHIFT; `page.tsx` gates round start on `started`, wires EventBus→SFX, mute toggle, peak-heat tracking; `globals.css` full neon-themed overhaul
+  - Zero simulation changes — 29/29 tests unchanged and green
+- **Verified:** typecheck, lint, build green; browser pass — title screen blocks start (no HUD/loop until START), START SHIFT → server room, node drags land, smoke at 79% heat visible, victory result panel (2419 / 0 features / 89% peak), board build→READY→ship→bug card, defeat result panel (981 / 100% peak), mute toggle flips state + aria, console clean (no AudioContext errors).
+- **Note:** SFX audibility needs a human ear check (agent can only verify state/console).
+- **Recommended next loop focus:**
+  1. `world-map` layer (rivals / leaderboards) — the last of the 3-layer architecture.
+  2. Multi-slot build queue + WIP limits on the Product Board.
+  3. Playtest-driven balance tweaks (feature trading, surge feel).

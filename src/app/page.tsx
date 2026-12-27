@@ -1,22 +1,57 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { SimulationState } from "@/types";
 import { LocalLoop } from "@/network/LocalLoop";
+import { SoundEngine } from "@/audio/SoundEngine";
 import { CanvasRenderer } from "@/renderer/CanvasRenderer";
 import { ProductBoardRenderer } from "@/renderer/ProductBoardRenderer";
 import { attachInput } from "@/renderer/input";
 import { attachBoardInput } from "@/renderer/boardInput";
 import { Hud } from "@/renderer/ui/Hud";
+import { TitleScreen } from "@/renderer/ui/TitleScreen";
 import { ViewTabs, type ViewKind } from "@/renderer/ui/ViewTabs";
+
+function IconSound({ muted }: { muted: boolean }) {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 9v6h4l5 4V5L8 9H4z" />
+      {muted ? (
+        <>
+          <path d="M16 9l5 6" />
+          <path d="M21 9l-5 6" />
+        </>
+      ) : (
+        <>
+          <path d="M16.5 8.5a5 5 0 0 1 0 7" />
+          <path d="M19 6a8.5 8.5 0 0 1 0 12" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 export default function GamePage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const loopRef = useRef<LocalLoop | null>(null);
   const rendererRef = useRef<CanvasRenderer | null>(null);
+  const soundRef = useRef<SoundEngine | null>(null);
+  const peakHeatRef = useRef(0);
   const [snapshot, setSnapshot] = useState<SimulationState | null>(null);
+  const [peakHeat, setPeakHeat] = useState(0);
   const [view, setView] = useState<ViewKind>("server-room");
   const viewRef = useRef<ViewKind>("server-room");
+  const [started, setStarted] = useState(false);
+  const [muted, setMuted] = useState(false);
+
+  const getSound = useCallback(() => {
+    if (!soundRef.current) soundRef.current = new SoundEngine();
+    return soundRef.current;
+  }, []);
+
+  useEffect(() => {
+    setMuted(getSound().isMuted());
+  }, [getSound]);
 
   useEffect(() => {
     viewRef.current = view;
@@ -26,9 +61,11 @@ export default function GamePage() {
   }, [view]);
 
   useEffect(() => {
+    if (!started) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    const sound = getSound();
     const loop = new LocalLoop(Date.now() & 0xffffffff);
     loopRef.current = loop;
     const renderer = new CanvasRenderer(canvas, loop.events);
@@ -36,7 +73,11 @@ export default function GamePage() {
     const board = new ProductBoardRenderer(canvas);
     const input = attachInput(canvas, {
       getSnapshot: () => loop.state,
-      dispatch: (command) => loop.dispatch(command),
+      dispatch: (command) => {
+        if (command.type === "PLACE_NODE") sound.play("place");
+        if (command.type === "REMOVE_NODE") sound.play("remove");
+        loop.dispatch(command);
+      },
       isActive: () => viewRef.current === "server-room",
     });
     const boardInput = attachBoardInput(canvas, {
@@ -45,13 +86,40 @@ export default function GamePage() {
       isActive: () => viewRef.current === "product-board",
     });
 
+    const events = loop.events;
+    const soundUnsubs = [
+      events.on("PACKET_ABSORBED", () => sound.play("absorb")),
+      events.on("PACKET_FAILED", () => sound.play("fail")),
+      events.on("SERVER_WARNING", () => sound.play("warning")),
+      events.on("SERVER_ON_FIRE", () => sound.play("fire")),
+      events.on("SERVER_CRASHED", () => sound.play("crash")),
+      events.on("TRAFFIC_SURGE_STARTED", () => sound.play("surge")),
+      events.on("TRAFFIC_SURGE_ENDED", () => sound.play("surgeEnd")),
+      events.on("DEMAND_ARRIVED", () => sound.play("demand")),
+      events.on("FEATURE_BUILD_STARTED", () => sound.play("buildStart")),
+      events.on("FEATURE_BUILD_COMPLETED", () => sound.play("buildComplete")),
+      events.on("FEATURE_SHIPPED", () => sound.play("ship")),
+      events.on("BUG_FILED", () => sound.play("bugFiled")),
+      events.on("BUG_FIXED", () => sound.play("bugFixed")),
+      events.on("BUG_ESCAPED", () => sound.play("bugEscaped")),
+      events.on("TRUST_CHANGED", () => sound.play("trust")),
+      events.on("GAME_VICTORY", () => sound.play("victory")),
+      events.on("GAME_DEFEAT", () => sound.play("defeat")),
+    ];
+
     loop.start((state) => {
+      if (state.tick === 0) {
+        peakHeatRef.current = 0;
+      } else {
+        peakHeatRef.current = Math.max(peakHeatRef.current, state.server.heat);
+      }
       if (viewRef.current === "server-room") {
         renderer.draw(state, input.drag);
       } else {
         board.draw(state, boardInput.drag);
       }
       setSnapshot(state);
+      setPeakHeat(peakHeatRef.current);
     });
 
     return () => {
@@ -59,10 +127,35 @@ export default function GamePage() {
       input.detach();
       boardInput.detach();
       renderer.destroy();
+      for (const unsub of soundUnsubs) unsub();
       loopRef.current = null;
       rendererRef.current = null;
     };
-  }, []);
+  }, [started, getSound]);
+
+  const handleStart = () => {
+    const sound = getSound();
+    sound.unlock();
+    sound.play("click");
+    setStarted(true);
+  };
+
+  const handleRestart = () => {
+    getSound().play("click");
+    loopRef.current?.restart();
+  };
+
+  const handleViewChange = (next: ViewKind) => {
+    getSound().play("click");
+    setView(next);
+  };
+
+  const handleToggleMute = () => {
+    const sound = getSound();
+    sound.setMuted(!sound.isMuted());
+    setMuted(sound.isMuted());
+    sound.play("click");
+  };
 
   return (
     <main className="game-shell">
@@ -70,11 +163,34 @@ export default function GamePage() {
         <h1>ORGBATTLES</h1>
         <span>Heat &amp; Rescue — keep production alive for 60 seconds</span>
       </div>
-      <ViewTabs view={view} onChange={setView} snapshot={snapshot} />
+
+      {started && (
+        <div className="top-controls">
+          <ViewTabs view={view} onChange={handleViewChange} snapshot={snapshot} />
+          <button
+            className={`mute-button ${muted ? "muted" : ""}`}
+            onClick={handleToggleMute}
+            aria-label={muted ? "Unmute sound" : "Mute sound"}
+          >
+            <IconSound muted={muted} />
+          </button>
+        </div>
+      )}
+
       <div className="canvas-wrap">
         <canvas ref={canvasRef} width={960} height={540} className="game-canvas" />
-        {snapshot && <Hud snapshot={snapshot} onRestart={() => loopRef.current?.restart()} />}
+        {!started && (
+          <TitleScreen onStart={handleStart} muted={muted} onToggleMute={handleToggleMute} />
+        )}
+        {started && snapshot && (
+          <Hud
+            snapshot={snapshot}
+            onRestart={handleRestart}
+            peakHeat={peakHeat}
+          />
+        )}
       </div>
+
       <div className="role-strip">
         <span>
           <b>ARCHITECT</b> — drag Cache / Load Balancer onto the pipe

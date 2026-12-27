@@ -1,6 +1,15 @@
 import type { FeatureDef, SimulationState } from "@/types";
 import { FEATURE_DEFS } from "@/registries/features";
 import { TICKS_PER_SEC } from "@/simulation/constants";
+import {
+  PALETTE,
+  drawBackdrop,
+  drawVignette,
+  monoFont,
+  roundRectPath,
+  truncateText,
+  withAlpha,
+} from "./palette";
 
 export const BOARD_W = 960;
 export const BOARD_H = 540;
@@ -39,12 +48,12 @@ export function inRect(
   return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 }
 
-function truncate(text: string, max: number): string {
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
-}
-
-function statLine(def: FeatureDef): string {
-  return `+${Math.round(def.trafficBoost * 100)}% traffic · x${def.scoreMultiplier} score · +${def.techDebt} debt`;
+function statParts(def: FeatureDef): Array<[string, string]> {
+  return [
+    [`+${Math.round(def.trafficBoost * 100)}% traffic`, PALETTE.cyan],
+    [`x${def.scoreMultiplier} score`, PALETTE.emerald],
+    [`+${def.techDebt} debt`, PALETTE.amber],
+  ];
 }
 
 export class ProductBoardRenderer {
@@ -66,31 +75,57 @@ export class ProductBoardRenderer {
 
     const ctx = this.ctx;
     ctx.clearRect(0, 0, BOARD_W, BOARD_H);
-    this.drawBackground(ctx);
+    drawBackdrop(ctx, BOARD_W, BOARD_H, this.time);
     this.drawDemands(ctx, state, drag);
     this.drawSlot(ctx, state);
     this.drawShipped(ctx, state);
     this.drawBugs(ctx, state);
     this.drawDragGhost(ctx, drag);
+    const surgePulse =
+      state.wave.intensity > 1.5 && state.phase === "running"
+        ? 0.6 + 0.4 * Math.sin(this.time * 4)
+        : 0;
+    drawVignette(ctx, BOARD_W, BOARD_H, surgePulse);
   }
 
-  private drawBackground(ctx: CanvasRenderingContext2D): void {
-    ctx.fillStyle = "#0d1117";
-    ctx.fillRect(0, 0, BOARD_W, BOARD_H);
-    ctx.strokeStyle = "rgba(255,255,255,0.04)";
-    ctx.lineWidth = 1;
-    for (let x = 0; x <= BOARD_W; x += 32) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, BOARD_H);
-      ctx.stroke();
-    }
-    for (let y = 0; y <= BOARD_H; y += 32) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(BOARD_W, y);
-      ctx.stroke();
-    }
+  private sectionLabel(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    text: string,
+    color: string,
+  ): void {
+    ctx.fillStyle = color;
+    roundRectPath(ctx, x, y - 6, 4, 12, 2);
+    ctx.fill();
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = monoFont(700, 10.5);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, x + 10, y);
+  }
+
+  private drawSegments(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    parts: Array<[string, string]>,
+    font: string,
+  ): void {
+    ctx.font = font;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    let cx = x;
+    parts.forEach(([text, color], i) => {
+      if (i > 0) {
+        ctx.fillStyle = "rgba(232,240,250,0.25)";
+        ctx.fillText("·", cx, y);
+        cx += ctx.measureText("·").width + 4;
+      }
+      ctx.fillStyle = color;
+      ctx.fillText(text, cx, y);
+      cx += ctx.measureText(text).width + 4;
+    });
   }
 
   private drawDemands(
@@ -98,20 +133,14 @@ export class ProductBoardRenderer {
     state: SimulationState,
     drag: BoardDragState,
   ): void {
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "rgba(255,255,255,0.45)";
-    ctx.font = "11px monospace";
-    ctx.fillText(
-      "CUSTOMER DEMAND — drag a card to build",
-      BOARD_LAYOUT.demandHeader.x,
-      BOARD_LAYOUT.demandHeader.y,
-    );
+    this.sectionLabel(ctx, BOARD_LAYOUT.demandHeader.x, BOARD_LAYOUT.demandHeader.y, "CUSTOMER DEMAND — drag a card to build", PALETTE.violet);
 
     const demands = state.product.demands;
     if (demands.length === 0) {
-      ctx.fillStyle = "rgba(255,255,255,0.25)";
-      ctx.font = "12px monospace";
+      ctx.fillStyle = "rgba(232,240,250,0.28)";
+      ctx.font = monoFont(500, 12);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
       ctx.fillText("Waiting for the next customer demand...", 24, BOARD_LAYOUT.demandCard.y + 30);
       return;
     }
@@ -121,52 +150,59 @@ export class ProductBoardRenderer {
       if (!def) return;
       const r = demandCardRect(index);
       const beingDragged = drag.active && drag.featureId === demand.featureId;
-      ctx.globalAlpha = beingDragged ? 0.3 : 1;
-      ctx.fillStyle = "#161b24";
+
+      ctx.save();
+      ctx.globalAlpha = beingDragged ? 0.28 : 1;
+      ctx.shadowColor = def.color;
+      ctx.shadowBlur = 8;
+      const g = ctx.createLinearGradient(r.x, r.y, r.x + r.w, r.y + r.h);
+      g.addColorStop(0, "#131f36");
+      g.addColorStop(1, "#0c1526");
+      ctx.fillStyle = g;
       ctx.strokeStyle = def.color;
       ctx.lineWidth = 2;
-      this.roundRect(ctx, r.x, r.y, r.w, r.h, 10);
+      roundRectPath(ctx, r.x, r.y, r.w, r.h, 10);
       ctx.fill();
       ctx.stroke();
+      ctx.restore();
 
       ctx.fillStyle = def.color;
-      ctx.fillRect(r.x + 2, r.y + 10, 4, r.h - 20);
+      roundRectPath(ctx, r.x + 3, r.y + 10, 4, r.h - 20, 2);
+      ctx.fill();
 
-      ctx.fillStyle = "#e6edf3";
-      ctx.font = "700 13px monospace";
-      ctx.fillText(def.name, r.x + 14, r.y + 15);
-      ctx.fillStyle = "rgba(255,255,255,0.6)";
-      ctx.font = "10.5px monospace";
-      ctx.fillText(truncate(def.demandText, 36), r.x + 14, r.y + 31);
-      ctx.fillStyle = "rgba(255,255,255,0.45)";
-      ctx.font = "9.5px monospace";
-      ctx.fillText(statLine(def), r.x + 14, r.y + 47);
-      ctx.fillStyle = "rgba(255,255,255,0.3)";
-      ctx.fillText(`build ${(def.buildTicks / TICKS_PER_SEC).toFixed(0)}s`, r.x + 14, r.y + 62);
-      ctx.globalAlpha = 1;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = PALETTE.text;
+      ctx.font = monoFont(700, 13);
+      ctx.fillText(def.name, r.x + 16, r.y + 15);
+      ctx.fillStyle = "rgba(232,240,250,0.62)";
+      ctx.font = monoFont(400, 10.5);
+      ctx.fillText(truncateText(def.demandText, 34), r.x + 16, r.y + 31);
+      this.drawSegments(ctx, r.x + 16, r.y + 47, statParts(def), monoFont(500, 9.5));
+      ctx.fillStyle = "rgba(232,240,250,0.35)";
+      ctx.font = monoFont(500, 9.5);
+      ctx.fillText(`build ${(def.buildTicks / TICKS_PER_SEC).toFixed(0)}s`, r.x + 16, r.y + 63);
     });
   }
 
   private drawSlot(ctx: CanvasRenderingContext2D, state: SimulationState): void {
     const s = BOARD_LAYOUT.slot;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "rgba(255,255,255,0.45)";
-    ctx.font = "11px monospace";
-    ctx.fillText("BUILD SLOT", s.x, BOARD_LAYOUT.demandHeader.y);
+    this.sectionLabel(ctx, s.x, BOARD_LAYOUT.demandHeader.y, "BUILD SLOT", PALETTE.violet);
 
     const slot = state.product.buildSlots[0] ?? null;
 
     if (!slot) {
-      ctx.strokeStyle = "rgba(255,255,255,0.2)";
+      ctx.save();
+      ctx.strokeStyle = "rgba(167,139,250,0.35)";
       ctx.lineWidth = 2;
-      ctx.setLineDash([6, 6]);
-      this.roundRect(ctx, s.x, s.y, s.w, s.h, 12);
+      ctx.setLineDash([7, 7]);
+      roundRectPath(ctx, s.x, s.y, s.w, s.h, 12);
       ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = "rgba(255,255,255,0.3)";
-      ctx.font = "12px monospace";
+      ctx.restore();
+      ctx.fillStyle = "rgba(232,240,250,0.3)";
+      ctx.font = monoFont(500, 12);
       ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
       ctx.fillText("Drop a demand card here", s.x + s.w / 2, s.y + s.h / 2);
       ctx.textAlign = "left";
       return;
@@ -177,53 +213,73 @@ export class ProductBoardRenderer {
     const ready = slot.ticksLeft <= 0;
     const pulse = 0.5 + 0.5 * Math.sin(this.time * 6);
 
-    ctx.fillStyle = "#161b24";
-    ctx.strokeStyle = ready ? `rgba(122,199,79,${0.6 + 0.4 * pulse})` : def.color;
-    ctx.lineWidth = ready ? 3 : 2;
+    ctx.save();
     if (ready) {
-      ctx.shadowColor = "#7ac74f";
-      ctx.shadowBlur = 12 + pulse * 8;
+      ctx.shadowColor = PALETTE.emerald;
+      ctx.shadowBlur = 14 + pulse * 10;
+    } else {
+      ctx.shadowColor = def.color;
+      ctx.shadowBlur = 8;
     }
-    this.roundRect(ctx, s.x, s.y, s.w, s.h, 12);
+    const g = ctx.createLinearGradient(s.x, s.y, s.x, s.y + s.h);
+    g.addColorStop(0, "#131f36");
+    g.addColorStop(1, "#0b1425");
+    ctx.fillStyle = g;
+    ctx.strokeStyle = ready ? withAlpha(PALETTE.emerald, 0.65 + 0.35 * pulse) : def.color;
+    ctx.lineWidth = ready ? 3 : 2;
+    roundRectPath(ctx, s.x, s.y, s.w, s.h, 12);
     ctx.fill();
     ctx.stroke();
-    ctx.shadowBlur = 0;
+    ctx.restore();
 
     ctx.fillStyle = def.color;
-    ctx.fillRect(s.x + 2, s.y + 14, 4, s.h - 28);
-    ctx.fillStyle = "#e6edf3";
-    ctx.font = "700 14px monospace";
-    ctx.fillText(def.name, s.x + 16, s.y + 24);
-    ctx.fillStyle = "rgba(255,255,255,0.5)";
-    ctx.font = "10px monospace";
-    ctx.fillText(statLine(def), s.x + 16, s.y + 44);
+    roundRectPath(ctx, s.x + 3, s.y + 16, 4, s.h - 32, 2);
+    ctx.fill();
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = PALETTE.text;
+    ctx.font = monoFont(700, 14);
+    ctx.fillText(def.name, s.x + 18, s.y + 24);
+    this.drawSegments(ctx, s.x + 18, s.y + 44, statParts(def), monoFont(500, 9.5));
 
     if (ready) {
-      ctx.fillStyle = "#7ac74f";
-      ctx.font = "700 12px monospace";
-      ctx.fillText("READY TO SHIP — ship now or wait", s.x + 16, s.y + 88);
+      ctx.fillStyle = PALETTE.emerald;
+      ctx.font = monoFont(700, 11.5);
+      ctx.fillText("READY TO SHIP — ship now or wait", s.x + 18, s.y + 88);
       const b = BOARD_LAYOUT.shipButton;
-      ctx.fillStyle = "#b39df8";
-      this.roundRect(ctx, b.x, b.y, b.w, b.h, 8);
+      ctx.save();
+      ctx.shadowColor = PALETTE.violet;
+      ctx.shadowBlur = 12 + pulse * 6;
+      const bg = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+      bg.addColorStop(0, "#b9a4ff");
+      bg.addColorStop(1, "#8b6cf6");
+      ctx.fillStyle = bg;
+      roundRectPath(ctx, b.x, b.y, b.w, b.h, 9);
       ctx.fill();
-      ctx.fillStyle = "#0d1117";
-      ctx.font = "700 13px monospace";
+      ctx.restore();
+      ctx.fillStyle = "#0b1020";
+      ctx.font = monoFont(700, 13);
       ctx.textAlign = "center";
       ctx.fillText("SHIP FEATURE", b.x + b.w / 2, b.y + b.h / 2 + 1);
       ctx.textAlign = "left";
     } else {
       const progress = 1 - slot.ticksLeft / slot.totalTicks;
-      ctx.fillStyle = "rgba(255,255,255,0.1)";
-      this.roundRect(ctx, s.x + 16, s.y + 78, s.w - 32, 12, 6);
+      ctx.fillStyle = "rgba(232,240,250,0.1)";
+      roundRectPath(ctx, s.x + 18, s.y + 78, s.w - 36, 12, 6);
       ctx.fill();
+      ctx.save();
+      ctx.shadowColor = def.color;
+      ctx.shadowBlur = 8;
       ctx.fillStyle = def.color;
-      this.roundRect(ctx, s.x + 16, s.y + 78, (s.w - 32) * progress, 12, 6);
+      roundRectPath(ctx, s.x + 18, s.y + 78, Math.max(12, (s.w - 36) * progress), 12, 6);
       ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,0.55)";
-      ctx.font = "11px monospace";
+      ctx.restore();
+      ctx.fillStyle = "rgba(232,240,250,0.55)";
+      ctx.font = monoFont(500, 11);
       ctx.fillText(
         `BUILDING — ${(slot.ticksLeft / TICKS_PER_SEC).toFixed(1)}s left`,
-        s.x + 16,
+        s.x + 18,
         s.y + 112,
       );
     }
@@ -231,105 +287,126 @@ export class ProductBoardRenderer {
 
   private drawShipped(ctx: CanvasRenderingContext2D, state: SimulationState): void {
     const base = BOARD_LAYOUT.shipped;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "rgba(255,255,255,0.45)";
-    ctx.font = "11px monospace";
-    ctx.fillText("SHIPPED · TECH DEBT", base.x, BOARD_LAYOUT.demandHeader.y);
+    this.sectionLabel(ctx, base.x, BOARD_LAYOUT.demandHeader.y, "SHIPPED · TECH DEBT", PALETTE.emerald);
 
-    let y = base.y + 16;
+    let y = base.y + 18;
     if (state.product.shipped.length === 0) {
-      ctx.fillStyle = "rgba(255,255,255,0.25)";
-      ctx.font = "12px monospace";
+      ctx.fillStyle = "rgba(232,240,250,0.28)";
+      ctx.font = monoFont(500, 12);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
       ctx.fillText("Nothing shipped yet.", base.x, y);
       y += 28;
     } else {
       for (const id of state.product.shipped) {
         const def = FEATURE_DEFS[id];
         if (!def) continue;
+        ctx.save();
+        ctx.shadowColor = def.color;
+        ctx.shadowBlur = 8;
+        ctx.fillStyle = withAlpha(def.color, 0.14);
+        ctx.strokeStyle = withAlpha(def.color, 0.8);
+        ctx.lineWidth = 1.5;
+        roundRectPath(ctx, base.x, y - 11, 250, 24, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
         ctx.fillStyle = def.color;
         ctx.beginPath();
-        ctx.arc(base.x + 6, y, 5, 0, Math.PI * 2);
+        ctx.arc(base.x + 14, y, 4.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = "#e6edf3";
-        ctx.font = "700 12px monospace";
-        ctx.fillText(`${def.name} — live`, base.x + 18, y);
-        y += 26;
+        ctx.fillStyle = PALETTE.text;
+        ctx.font = monoFont(700, 11.5);
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`${def.name} — live`, base.x + 26, y + 1);
+        y += 32;
       }
     }
 
     y += 14;
-    ctx.fillStyle = "rgba(255,255,255,0.45)";
-    ctx.font = "11px monospace";
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = monoFont(700, 10.5);
     ctx.fillText(`TECH DEBT: ${state.product.techDebt}`, base.x, y);
-    const debtPct = Math.min(1, state.product.techDebt / 6);
-    ctx.fillStyle = "rgba(255,255,255,0.1)";
-    this.roundRect(ctx, base.x, y + 12, 200, 8, 4);
-    ctx.fill();
-    ctx.fillStyle = "#ff7b3d";
-    this.roundRect(ctx, base.x, y + 12, 200 * debtPct, 8, 4);
-    ctx.fill();
-    y += 44;
+    const debtSegs = 6;
+    const debtFilled = Math.min(debtSegs, state.product.techDebt);
+    const segW = 30;
+    for (let i = 0; i < debtSegs; i++) {
+      ctx.fillStyle = i < debtFilled ? PALETTE.amber : "rgba(232,240,250,0.09)";
+      roundRectPath(ctx, base.x + i * (segW + 4), y + 12, segW, 8, 3);
+      ctx.fill();
+    }
+    y += 46;
 
-    ctx.fillStyle = "rgba(255,255,255,0.45)";
-    ctx.font = "11px monospace";
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = monoFont(700, 10.5);
     ctx.fillText("SCORE MULTIPLIER", base.x, y);
-    ctx.fillStyle = "#7ac74f";
-    ctx.font = "700 22px monospace";
-    ctx.fillText(`x${state.product.scoreMultiplier.toFixed(2)}`, base.x, y + 24);
+    ctx.save();
+    ctx.shadowColor = PALETTE.emerald;
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = PALETTE.emerald;
+    ctx.font = monoFont(800, 24);
+    ctx.fillText(`x${state.product.scoreMultiplier.toFixed(2)}`, base.x, y + 26);
+    ctx.restore();
   }
 
   private drawBugs(ctx: CanvasRenderingContext2D, state: SimulationState): void {
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "rgba(255,255,255,0.45)";
-    ctx.font = "11px monospace";
-    ctx.fillText(
-      "BUG TICKETS — click one to fix it before it escapes",
-      BOARD_LAYOUT.bugHeader.x,
-      BOARD_LAYOUT.bugHeader.y,
-    );
+    this.sectionLabel(ctx, BOARD_LAYOUT.bugHeader.x, BOARD_LAYOUT.bugHeader.y, "BUG TICKETS — click one to fix before it escapes", PALETTE.red);
 
     if (state.product.bugs.length === 0) {
-      ctx.fillStyle = "rgba(255,255,255,0.2)";
-      ctx.font = "12px monospace";
+      ctx.fillStyle = "rgba(232,240,250,0.25)";
+      ctx.font = monoFont(500, 12);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
       ctx.fillText("No open bugs.", 24, BOARD_LAYOUT.bugCard.y + 20);
       return;
     }
 
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * 8);
     state.product.bugs.slice(0, BOARD_LAYOUT.bugCard.maxVisible).forEach((bug, index) => {
       const r = bugCardRect(index);
       const def = FEATURE_DEFS[bug.featureId];
       const slaRatio = Math.max(0, Math.min(1, bug.ticksLeft / bug.totalTicks));
       const urgent = slaRatio < 0.35;
 
-      ctx.fillStyle = "#241416";
-      ctx.strokeStyle = urgent ? "#ff3d3d" : "rgba(255,61,61,0.55)";
-      ctx.lineWidth = 2;
-      this.roundRect(ctx, r.x, r.y, r.w, r.h, 10);
+      ctx.save();
+      ctx.shadowColor = PALETTE.red;
+      ctx.shadowBlur = urgent ? 10 + pulse * 10 : 6;
+      ctx.fillStyle = "#221019";
+      ctx.strokeStyle = urgent ? withAlpha(PALETTE.red, 0.6 + 0.4 * pulse) : withAlpha(PALETTE.red, 0.55);
+      ctx.lineWidth = urgent ? 2.5 : 2;
+      roundRectPath(ctx, r.x, r.y, r.w, r.h, 10);
       ctx.fill();
       ctx.stroke();
+      ctx.restore();
 
-      ctx.fillStyle = "#ff6b6b";
-      ctx.font = "700 10px monospace";
-      ctx.fillText("BUG", r.x + 12, r.y + 18);
-      ctx.fillStyle = "#e6edf3";
-      ctx.font = "700 12px monospace";
-      ctx.fillText(def?.name ?? bug.featureId, r.x + 44, r.y + 18);
-
-      ctx.fillStyle = "rgba(255,255,255,0.1)";
-      this.roundRect(ctx, r.x + 12, r.y + 34, r.w - 24, 8, 4);
+      // BUG tag
+      ctx.fillStyle = PALETTE.red;
+      roundRectPath(ctx, r.x + 12, r.y + 10, 32, 15, 4);
       ctx.fill();
-      ctx.fillStyle = urgent ? "#ff3d3d" : "#f4a259";
-      this.roundRect(ctx, r.x + 12, r.y + 34, (r.w - 24) * slaRatio, 8, 4);
+      ctx.fillStyle = "#1b060a";
+      ctx.font = monoFont(800, 9);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("BUG", r.x + 28, r.y + 18);
+      ctx.textAlign = "left";
+      ctx.fillStyle = PALETTE.text;
+      ctx.font = monoFont(700, 12);
+      ctx.fillText(def?.name ?? bug.featureId, r.x + 52, r.y + 18);
+
+      ctx.fillStyle = "rgba(232,240,250,0.1)";
+      roundRectPath(ctx, r.x + 12, r.y + 36, r.w - 24, 8, 4);
+      ctx.fill();
+      ctx.fillStyle = urgent ? PALETTE.red : PALETTE.amber;
+      roundRectPath(ctx, r.x + 12, r.y + 36, (r.w - 24) * slaRatio, 8, 4);
       ctx.fill();
 
-      ctx.fillStyle = urgent ? "#ff6b6b" : "rgba(255,255,255,0.5)";
-      ctx.font = "10px monospace";
+      ctx.fillStyle = urgent ? PALETTE.red : "rgba(232,240,250,0.55)";
+      ctx.font = monoFont(500, 10);
       ctx.fillText(
         `${(Math.max(0, bug.ticksLeft) / TICKS_PER_SEC).toFixed(1)}s to escape · click to fix`,
         r.x + 12,
-        r.y + 62,
+        r.y + 64,
       );
     });
   }
@@ -340,39 +417,26 @@ export class ProductBoardRenderer {
     if (!def) return;
     const w = 200;
     const h = 68;
-    ctx.globalAlpha = 0.92;
-    ctx.fillStyle = "#161b24";
+    ctx.save();
+    ctx.translate(drag.x, drag.y);
+    ctx.rotate(-0.05);
+    ctx.shadowColor = def.color;
+    ctx.shadowBlur = 24;
+    ctx.fillStyle = "#101b30";
     ctx.strokeStyle = def.color;
     ctx.lineWidth = 2;
-    this.roundRect(ctx, drag.x - w / 2, drag.y - h / 2, w, h, 10);
+    roundRectPath(ctx, -w / 2, -h / 2, w, h, 10);
     ctx.fill();
     ctx.stroke();
+    ctx.shadowBlur = 0;
     ctx.fillStyle = def.color;
-    ctx.font = "700 12px monospace";
+    ctx.font = monoFont(700, 12);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(def.name, drag.x, drag.y - 10);
-    ctx.fillStyle = "rgba(255,255,255,0.5)";
-    ctx.font = "9.5px monospace";
-    ctx.fillText("drop on the Build Slot", drag.x, drag.y + 12);
-    ctx.globalAlpha = 1;
-    ctx.textAlign = "left";
-  }
-
-  private roundRect(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-    r: number,
-  ): void {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
+    ctx.fillText(def.name, 0, -10);
+    ctx.fillStyle = "rgba(232,240,250,0.55)";
+    ctx.font = monoFont(500, 9.5);
+    ctx.fillText("drop on the Build Slot", 0, 12);
+    ctx.restore();
   }
 }
