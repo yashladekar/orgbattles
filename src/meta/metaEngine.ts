@@ -29,6 +29,7 @@ export function createInitialMeta(now: number): MetaState {
       level: 1,
       x: b.x,
       y: b.y,
+      upgradeStartedAt: null,
       upgradeEndsAt: null,
     })),
     nextBuildingId: META_SPEC.startBuildings.length + 1,
@@ -59,7 +60,12 @@ export function tickMeta(meta: MetaState, now: number): MetaState {
   const buildings = meta.buildings.map((b) => {
     if (b.upgradeEndsAt !== null && b.upgradeEndsAt <= now) {
       const maxLevel = getBuildingSpec(b.kind).maxLevel;
-      return { ...b, level: Math.min(b.level + 1, maxLevel), upgradeEndsAt: null };
+      return {
+        ...b,
+        level: Math.min(b.level + 1, maxLevel),
+        upgradeStartedAt: null,
+        upgradeEndsAt: null,
+      };
     }
     return { ...b };
   });
@@ -91,7 +97,11 @@ export function startUpgrade(
 
   const buildings = meta.buildings.map((b) =>
     b.id === buildingId
-      ? { ...b, upgradeEndsAt: now + nextDef.upgradeTimeSec * 1000 }
+      ? {
+          ...b,
+          upgradeStartedAt: now,
+          upgradeEndsAt: now + nextDef.upgradeTimeSec * 1000,
+        }
       : { ...b },
   );
   return {

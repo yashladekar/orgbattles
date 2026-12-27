@@ -1,6 +1,6 @@
 "use client";
 
-import type { SimulationState } from "@/types";
+import type { ShiftRewardDelta, SimulationState } from "@/types";
 import { TICKS_PER_SEC } from "@/simulation/constants";
 import { FEATURE_DEFS } from "@/registries/features";
 import { WORLD_SPEC } from "@/registries/world";
@@ -10,7 +10,25 @@ import { PALETTE } from "@/renderer/palette";
 interface HudProps {
   snapshot: SimulationState;
   onRestart: () => void;
+  onReturnToHq: () => void;
   peakHeat: number;
+  lastDelta: ShiftRewardDelta | null;
+}
+
+function RewardRow({ delta }: { delta: ShiftRewardDelta | null }) {
+  if (!delta) return null;
+  if (delta.users === 0 && delta.cash === 0 && delta.trophies === 0) return null;
+  return (
+    <div className="result-rewards">
+      {delta.users > 0 && <span className="reward reward-users">+{delta.users} users</span>}
+      {delta.cash > 0 && <span className="reward reward-cash">+${delta.cash}</span>}
+      {delta.trophies !== 0 && (
+        <span className={`reward reward-trophies ${delta.trophies < 0 ? "neg" : ""}`}>
+          {delta.trophies > 0 ? `+${delta.trophies}` : delta.trophies} trophies
+        </span>
+      )}
+    </div>
+  );
 }
 
 function IconClock() {
@@ -65,7 +83,7 @@ function SegBar({ value, max, color }: { value: number; max: number; color: stri
   );
 }
 
-export function Hud({ snapshot, onRestart, peakHeat }: HudProps) {
+export function Hud({ snapshot, onRestart, onReturnToHq, peakHeat, lastDelta }: HudProps) {
   const s = snapshot;
   const secsLeft = Math.max(0, Math.ceil((s.totalTicks - s.tick) / TICKS_PER_SEC));
   const surge = s.wave.intensity > 1.5 && s.phase === "running";
@@ -174,9 +192,15 @@ export function Hud({ snapshot, onRestart, peakHeat }: HudProps) {
                 <b>#{s.world.rank}</b>
               </div>
             </div>
-            <button className="restart-button" onClick={onRestart}>
-              NEXT SHIFT
-            </button>
+            <RewardRow delta={lastDelta} />
+            <div className="result-buttons">
+              <button className="restart-button" onClick={onReturnToHq}>
+                RETURN TO HQ
+              </button>
+              <button className="restart-button secondary" onClick={onRestart}>
+                NEXT SHIFT
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -204,9 +228,15 @@ export function Hud({ snapshot, onRestart, peakHeat }: HudProps) {
                 <b>#{s.world.rank}</b>
               </div>
             </div>
-            <button className="restart-button" onClick={onRestart}>
-              RETRY SHIFT
-            </button>
+            <RewardRow delta={lastDelta} />
+            <div className="result-buttons">
+              <button className="restart-button" onClick={onReturnToHq}>
+                RETURN TO HQ
+              </button>
+              <button className="restart-button secondary" onClick={onRestart}>
+                RETRY SHIFT
+              </button>
+            </div>
           </div>
         </div>
       )}

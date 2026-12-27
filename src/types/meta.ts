@@ -8,6 +8,7 @@ export interface BuildingInstance {
   level: number;
   x: number;
   y: number;
+  upgradeStartedAt: number | null;
   upgradeEndsAt: number | null;
 }
 

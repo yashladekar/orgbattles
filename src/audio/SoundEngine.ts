@@ -21,6 +21,9 @@ export type SoundName =
   | "contractComplete"
   | "contractFail"
   | "rivalCampaign"
+  | "upgradeStart"
+  | "upgradeComplete"
+  | "deny"
   | "trust"
   | "victory"
   | "defeat";
@@ -30,6 +33,7 @@ const MIN_INTERVAL: Partial<Record<SoundName, number>> = {
   fail: 90,
   trust: 220,
   bugFiled: 150,
+  deny: 150,
 };
 
 const STORAGE_KEY = "orgbattles.muted";
@@ -166,6 +170,18 @@ export class SoundEngine {
       case "rivalCampaign":
         this.tone(130, 0.32, { type: "square", gain: 0.04 });
         this.tone(104, 0.42, { type: "square", gain: 0.045, delay: 0.2 });
+        break;
+      case "upgradeStart":
+        this.tone(220, 0.08, { type: "triangle", gain: 0.14, slideTo: 140 });
+        this.tone(180, 0.1, { type: "triangle", gain: 0.12, delay: 0.09 });
+        break;
+      case "upgradeComplete":
+        this.tone(523, 0.12, { type: "triangle", gain: 0.1 });
+        this.tone(659, 0.12, { type: "triangle", gain: 0.1, delay: 0.09 });
+        this.tone(784, 0.22, { type: "triangle", gain: 0.12, delay: 0.18 });
+        break;
+      case "deny":
+        this.tone(130, 0.12, { type: "square", gain: 0.05, slideTo: 90 });
         break;
       case "trust":
         this.tone(120, 0.11, { type: "sine", gain: 0.1, slideTo: 70 });

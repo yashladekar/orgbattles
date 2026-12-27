@@ -50,11 +50,11 @@ export function TitleScreen({ onStart, muted, onToggleMute }: TitleScreenProps) 
       </div>
 
       <button className="start-button" onClick={onStart}>
-        START SHIFT
+        ENTER HQ
       </button>
 
       <div className="title-hints">
-        Survive the 60s Viral Surge · watch the heat · ship features · outgrow rival guilds
+        Upgrade your HQ · run shifts to earn cash, users &amp; trophies · outgrow rival guilds
       </div>
 
       <button className="title-mute" onClick={onToggleMute} aria-label={muted ? "Unmute sound" : "Mute sound"}>

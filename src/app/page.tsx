@@ -1,18 +1,33 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { SimulationState } from "@/types";
+import type { MetaState, ShiftRewardDelta, SimulationState } from "@/types";
+import {
+  applyShiftResult,
+  buildShiftConfig,
+  createInitialMeta,
+  leagueFor,
+  repositionBuilding,
+  shiftOutcomeFrom,
+  startUpgrade,
+  tickMeta,
+} from "@/meta/metaEngine";
+import { clearMeta, loadMeta, saveMeta } from "@/persistence/metaStore";
 import { LocalLoop } from "@/network/LocalLoop";
 import { SoundEngine } from "@/audio/SoundEngine";
 import { CanvasRenderer } from "@/renderer/CanvasRenderer";
 import { ProductBoardRenderer } from "@/renderer/ProductBoardRenderer";
 import { WorldMapRenderer } from "@/renderer/WorldMapRenderer";
+import { HqRenderer, type HqUiState } from "@/renderer/HqRenderer";
 import { attachInput } from "@/renderer/input";
 import { attachBoardInput } from "@/renderer/boardInput";
 import { attachWorldInput } from "@/renderer/worldInput";
+import { attachHqInput } from "@/renderer/hqInput";
 import { Hud } from "@/renderer/ui/Hud";
 import { TitleScreen } from "@/renderer/ui/TitleScreen";
 import { ViewTabs, type ViewKind } from "@/renderer/ui/ViewTabs";
+
+type Screen = "title" | "hq" | "shift";
 
 function IconSound({ muted }: { muted: boolean }) {
   return (
@@ -39,21 +54,62 @@ export default function GamePage() {
   const rendererRef = useRef<CanvasRenderer | null>(null);
   const soundRef = useRef<SoundEngine | null>(null);
   const peakHeatRef = useRef(0);
+  const metaRef = useRef<MetaState | null>(null);
+  const screenRef = useRef<Screen>("title");
+  const viewRef = useRef<ViewKind>("server-room");
+  const resultAppliedRef = useRef(false);
+  const hqUiRef = useRef<HqUiState>({ selectedId: null, drag: null, newGuildArmed: false });
+  const newGuildArmTimerRef = useRef<number | null>(null);
+
+  const [screen, setScreen] = useState<Screen>("title");
+  const [meta, setMeta] = useState<MetaState | null>(() => {
+    if (typeof window === "undefined") return null;
+    const loaded = loadMeta();
+    const now = Date.now();
+    return loaded ? tickMeta(loaded, now) : createInitialMeta(now);
+  });
   const [snapshot, setSnapshot] = useState<SimulationState | null>(null);
   const [peakHeat, setPeakHeat] = useState(0);
   const [view, setView] = useState<ViewKind>("server-room");
-  const viewRef = useRef<ViewKind>("server-room");
-  const [started, setStarted] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [lastDelta, setLastDelta] = useState<ShiftRewardDelta | null>(null);
 
   const getSound = useCallback(() => {
     if (!soundRef.current) soundRef.current = new SoundEngine();
     return soundRef.current;
   }, []);
 
+  const commitMeta = useCallback((next: MetaState) => {
+    metaRef.current = next;
+    setMeta(next);
+  }, []);
+
+  const startShift = useCallback(() => {
+    const cur = metaRef.current;
+    if (!cur) return;
+    commitMeta(tickMeta(cur, Date.now()));
+    setView("server-room");
+    viewRef.current = "server-room";
+    screenRef.current = "shift";
+    setScreen("shift");
+  }, [commitMeta]);
+
+  // Keep the ref in sync and persist every guild change.
+  useEffect(() => {
+    metaRef.current = meta;
+    if (meta) saveMeta(meta);
+  }, [meta]);
+
   useEffect(() => {
     setMuted(getSound().isMuted());
   }, [getSound]);
+
+  useEffect(() => {
+    screenRef.current = screen;
+    if (screen !== "shift") {
+      rendererRef.current?.resetEffects();
+    }
+  }, [screen]);
 
   useEffect(() => {
     viewRef.current = view;
@@ -62,13 +118,97 @@ export default function GamePage() {
     }
   }, [view]);
 
+  // Live timer/income tick while on the HQ screen.
   useEffect(() => {
-    if (!started) return;
+    if (screen !== "hq") return;
+    const id = window.setInterval(() => {
+      const cur = metaRef.current;
+      if (!cur) return;
+      const next = tickMeta(cur, Date.now());
+      const completed = next.buildings.some(
+        (b, i) => b.level > (cur.buildings[i]?.level ?? 0),
+      );
+      commitMeta(next);
+      if (completed) getSound().play("upgradeComplete");
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [screen, commitMeta, getSound]);
+
+  // HQ screen: renderer + input.
+  useEffect(() => {
+    if (screen !== "hq") return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const sound = getSound();
+    const hqRenderer = new HqRenderer(canvas);
+    const input = attachHqInput(canvas, {
+      ui: hqUiRef.current,
+      getMeta: () => metaRef.current,
+      onUpgrade: (buildingId) => {
+        const cur = metaRef.current;
+        if (!cur) return;
+        const res = startUpgrade(cur, buildingId, Date.now());
+        if (res.ok) {
+          sound.play("upgradeStart");
+          commitMeta(res.meta);
+        } else {
+          sound.play("deny");
+        }
+      },
+      onMove: (buildingId, col, row) => {
+        const cur = metaRef.current;
+        if (!cur) return;
+        const next = repositionBuilding(cur, buildingId, col, row);
+        if (next !== cur) commitMeta(next);
+      },
+      onRunShift: () => {
+        sound.play("click");
+        startShift();
+      },
+      onNewGuild: () => {
+        const ui = hqUiRef.current;
+        if (ui.newGuildArmed) {
+          ui.newGuildArmed = false;
+          if (newGuildArmTimerRef.current) {
+            window.clearTimeout(newGuildArmTimerRef.current);
+            newGuildArmTimerRef.current = null;
+          }
+          clearMeta();
+          ui.selectedId = null;
+          sound.play("remove");
+          commitMeta(createInitialMeta(Date.now()));
+        } else {
+          ui.newGuildArmed = true;
+          sound.play("click");
+          newGuildArmTimerRef.current = window.setTimeout(() => {
+            ui.newGuildArmed = false;
+          }, 3000);
+        }
+      },
+      isActive: () => screenRef.current === "hq",
+    });
+    hqRenderer.start(() => ({ meta: metaRef.current, ui: hqUiRef.current }));
+
+    return () => {
+      hqRenderer.stop();
+      input.detach();
+    };
+  }, [screen, getSound, commitMeta, startShift]);
+
+  // Shift screen: live simulation + battle renderers/inputs.
+  useEffect(() => {
+    if (screen !== "shift") return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    const baseMeta = metaRef.current ?? createInitialMeta(Date.now());
     const sound = getSound();
-    const loop = new LocalLoop(Date.now() & 0xffffffff);
+    resultAppliedRef.current = false;
+    setLastDelta(null);
+    peakHeatRef.current = 0;
+    setPeakHeat(0);
+
+    const loop = new LocalLoop(Date.now() & 0xffffffff, buildShiftConfig(baseMeta));
     loopRef.current = loop;
     const renderer = new CanvasRenderer(canvas, loop.events);
     rendererRef.current = renderer;
@@ -135,6 +275,20 @@ export default function GamePage() {
       }
       setSnapshot(state);
       setPeakHeat(peakHeatRef.current);
+
+      if (state.phase !== "running" && !resultAppliedRef.current) {
+        resultAppliedRef.current = true;
+        const cur = metaRef.current;
+        if (cur) {
+          const { meta: next, delta } = applyShiftResult(
+            cur,
+            shiftOutcomeFrom(state),
+            Date.now(),
+          );
+          commitMeta(next);
+          setLastDelta(delta);
+        }
+      }
     });
 
     return () => {
@@ -147,18 +301,27 @@ export default function GamePage() {
       loopRef.current = null;
       rendererRef.current = null;
     };
-  }, [started, getSound]);
+  }, [screen, getSound, commitMeta]);
 
-  const handleStart = () => {
+  const handleEnterHq = () => {
     const sound = getSound();
     sound.unlock();
     sound.play("click");
-    setStarted(true);
+    screenRef.current = "hq";
+    setScreen("hq");
   };
 
   const handleRestart = () => {
     getSound().play("click");
+    resultAppliedRef.current = false;
+    setLastDelta(null);
     loopRef.current?.restart();
+  };
+
+  const handleReturnToHq = () => {
+    getSound().play("click");
+    screenRef.current = "hq";
+    setScreen("hq");
   };
 
   const handleViewChange = (next: ViewKind) => {
@@ -173,16 +336,23 @@ export default function GamePage() {
     sound.play("click");
   };
 
+  const leagueName = meta ? leagueFor(meta).name : "";
+
   return (
     <main className="game-shell">
       <div className="game-title">
         <h1>ORGBATTLES</h1>
-        <span>Heat &amp; Rescue — keep production alive for 60 seconds</span>
+        <span>Build your guild HQ · keep production alive · outgrow rival clans</span>
       </div>
 
-      {started && (
+      {screen !== "title" && (
         <div className="top-controls">
-          <ViewTabs view={view} onChange={handleViewChange} snapshot={snapshot} />
+          {screen === "shift" && (
+            <ViewTabs view={view} onChange={handleViewChange} snapshot={snapshot} />
+          )}
+          {screen === "hq" && meta && (
+            <span className="hq-pill">GUILD HQ — {leagueName}</span>
+          )}
           <button
             className={`mute-button ${muted ? "muted" : ""}`}
             onClick={handleToggleMute}
@@ -195,29 +365,46 @@ export default function GamePage() {
 
       <div className="canvas-wrap">
         <canvas ref={canvasRef} width={960} height={540} className="game-canvas" />
-        {!started && (
-          <TitleScreen onStart={handleStart} muted={muted} onToggleMute={handleToggleMute} />
+        {screen === "title" && (
+          <TitleScreen onStart={handleEnterHq} muted={muted} onToggleMute={handleToggleMute} />
         )}
-        {started && snapshot && (
+        {screen === "shift" && snapshot && (
           <Hud
             snapshot={snapshot}
             onRestart={handleRestart}
+            onReturnToHq={handleReturnToHq}
             peakHeat={peakHeat}
+            lastDelta={lastDelta}
           />
         )}
       </div>
 
-      <div className="role-strip">
-        <span>
-          <b>ARCHITECT</b> — drag Cache / Load Balancer onto the pipe
-        </span>
-        <span>
-          <b>PM</b> — build &amp; ship features, squash bugs on the Product Board
-        </span>
-        <span>
-          <b>GROWTH</b> — launch campaigns &amp; close contracts on the World Map
-        </span>
-      </div>
+      {screen === "hq" && (
+        <div className="role-strip">
+          <span>
+            <b>HQ</b> — upgrade buildings with cash; your base fights the next shift
+          </span>
+          <span>
+            <b>OFFLINE</b> — upgrades &amp; idle income keep counting while away
+          </span>
+          <span>
+            <b>RUN SHIFT</b> — earn cash, users &amp; trophies in the 60s defense round
+          </span>
+        </div>
+      )}
+      {screen === "shift" && (
+        <div className="role-strip">
+          <span>
+            <b>ARCHITECT</b> — your base auto-deploys Cache / Load Balancer
+          </span>
+          <span>
+            <b>PM</b> — build &amp; ship features, squash bugs on the Product Board
+          </span>
+          <span>
+            <b>GROWTH</b> — launch campaigns &amp; close contracts on the World Map
+          </span>
+        </div>
+      )}
     </main>
   );
 }

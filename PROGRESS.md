@@ -12,7 +12,8 @@
 - Balance targets (locked by tests): none crashes mid-surge · one node ~70-90 peak heat · both nodes <30 heat & trust ≥98
 - Art direction: "Neon Ops Room" — procedural Canvas 2D (no asset files), Geist fonts, neon glows/particles
 - Game feel: full juice — animations, particles, screen shake, procedural Web Audio SFX with mute toggle
-- Entry: title screen with START SHIFT (round starts on click)
+- Entry: title screen → ENTER HQ (CoC pivot M1, exploratory — direction pending playtest)
+- CoC pivot (EXPLORATORY): M1 Guild HQ evaluation slice built (persistent base, real-time upgrade timers, idle income, shift loadout from base, rewards/trophies). M2–M5 (grid-wired defense, playable raids, leagues, backend) NOT started until M1 is played and the direction is confirmed. M1 code is isolated in `src/meta/`, `src/persistence/`, `src/registries/buildings.ts`, HQ renderer — removable/revertable.
 
 ## Session Log
 
@@ -83,3 +84,12 @@
   1. Playtest balance pass across all 3 layers (rival pace vs player growth curve).
   2. Multi-slot build queue + WIP limits; more features/contracts content in registries.
   3. Meta layer: persistent guild progression / leaderboards between rounds.
+
+### 2026-12-27 — Phase 5 (EXPLORATORY): CoC-style pivot — Milestone 1 "Persistent Guild HQ" (COMPLETE)
+- **Goal:** Build a self-contained CoC-style evaluation slice (persistent base, real-time timers, idle income, shift loadout from base, rewards) to play and decide on the game direction.
+- **Decisions made (user):** Try CoC-style progression as an experiment (not a locked direction); real-time upgrade timers; playable raids deferred to M3; M1 only.
+- **Files changed:**
+  - M1a (6f27bf8): `src/types/meta.ts`, `src/types/shift.ts` (ShiftConfig + default), `src/registries/buildings.ts` (Server HQ / Cache / LB L1–5 costs+timers+multipliers+income+caps; META_SPEC: starter base, rewards, trophies, league tiers), `src/meta/metaEngine.ts` (pure: create/tick/startUpgrade/reposition/buildShiftConfig/applyShiftResult/leagueFor), `src/persistence/metaStore.ts` (localStorage v1), sim plumbing (engine config: preplaced nodes + capacity/cache/heat multipliers — defaults unchanged), 12 meta + 4 shiftConfig tests → 55/55
+  - M1b: `HqRenderer.ts` + `hqInput.ts` (treasury/users/trophies/league, 9×5 base grid w/ building props + L badges + upgrade progress, building card w/ stats + next-level + UPGRADE, drag-to-move, RUN SHIFT, NEW GUILD double-confirm reset), page flow (title → ENTER HQ → HQ → RUN SHIFT → shift w/ base loadout → result w/ reward chips → RETURN TO HQ / NEXT SHIFT), HUD reward row + RANK column, 3 new SFX cues (upgradeStart/upgradeComplete/deny), CSS
+- **Verified:** typecheck/lint/build green; 55/55 tests. Browser pass: ENTER HQ renders base + live idle income; select Cache → UPGRADE $300 → timer 45s w/ progress, cash deducted; reload mid-upgrade → timer continued, offline income accrued; completed live → Cache L2 badge; RUN SHIFT → Cache L2 + LB pre-placed on pipe from base, victory 2790 served → +2790 users / +$279 / +5 trophies (score 2790×1.15=3208); meta persisted; RETURN TO HQ shows updated guild ($642 / 2790 / 5 / best 3208); server upgrade enabled at $688; NEW GUILD double-click resets to starter state; console clean.
+- **Status:** M1 is an evaluation slice — plays from title → HQ → shift → HQ with persistence. NEXT: user plays it and decides whether the game commits to the CoC direction (M2 grid-wired defense, M3 playable raids) or adjusts/reverts. All M1 modules are isolated for easy removal/revert. Note: in-shift Cache/LB drag is replaced by base auto-deploy (still removable/re-placeable during a shift); the 60s shift is unchanged internally.
