@@ -10,7 +10,8 @@ export function throughputSystem(ctx: TickContext): void {
   const down = state.server.onFire || state.server.crashed;
 
   if (hasCache) {
-    state.cacheAccumulator += getCacheSpec(ctx).capacityPerTick;
+    state.cacheAccumulator +=
+      getCacheSpec(ctx).capacityPerTick * ctx.config.cacheCapacityMul;
   } else {
     state.cacheAccumulator = 0;
   }

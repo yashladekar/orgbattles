@@ -1,6 +1,7 @@
 import { SimulationEngine } from "@/simulation/engine";
 import { TICKS_PER_SEC } from "@/simulation/constants";
-import type { SimulationState, UserCommand } from "@/types";
+import type { ShiftConfig, SimulationState, UserCommand } from "@/types";
+import { DEFAULT_SHIFT_CONFIG } from "@/types";
 import type { EventBus } from "@/simulation/events";
 
 export class LocalLoop {
@@ -10,8 +11,8 @@ export class LocalLoop {
   private acc = 0;
   private running = false;
 
-  constructor(seed: number) {
-    this.engine = new SimulationEngine(seed);
+  constructor(seed: number, config: ShiftConfig = DEFAULT_SHIFT_CONFIG) {
+    this.engine = new SimulationEngine(seed, config);
   }
 
   get state(): SimulationState {

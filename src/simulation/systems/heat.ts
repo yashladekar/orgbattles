@@ -22,16 +22,17 @@ export function heatSystem(ctx: TickContext): void {
     return;
   }
 
+  const maxHeat = spec.maxHeat * ctx.config.serverMaxHeatMul;
   const overload = counters.overloadedThisTick;
   server.heat += counters.servedThisTick * spec.heatPerPacket + overload * spec.heatPerOverload;
   server.heat -= spec.decayPerTick;
-  server.heat = Math.max(0, Math.min(spec.maxHeat, server.heat));
+  server.heat = Math.max(0, Math.min(maxHeat, server.heat));
 
-  if (server.heat >= spec.maxHeat) {
+  if (server.heat >= maxHeat) {
     server.onFire = true;
     server.fireTicksLeft = spec.fireDurationTicks;
     ctx.events.emit({ type: "SERVER_ON_FIRE", heat: server.heat });
-  } else if (!server.warned && server.heat >= spec.maxHeat * spec.warningHeatRatio) {
+  } else if (!server.warned && server.heat >= maxHeat * spec.warningHeatRatio) {
     server.warned = true;
     ctx.events.emit({ type: "SERVER_WARNING", heat: server.heat });
   }

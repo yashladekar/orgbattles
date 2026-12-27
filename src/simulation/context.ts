@@ -3,6 +3,7 @@ import type {
   LoadBalancerNodeSpec,
   NodeSpec,
   ServerNodeSpec,
+  ShiftConfig,
   SimulationState,
 } from "@/types";
 import type { TrafficSpikeSpec } from "@/registries/events";
@@ -24,6 +25,7 @@ export interface TickContext {
   nodeSpecs: Record<string, NodeSpec>;
   tps: number;
   counters: TickCounters;
+  config: ShiftConfig;
 }
 
 export function getServerSpec(ctx: TickContext): ServerNodeSpec {
@@ -44,8 +46,13 @@ export function hasPlacedNode(ctx: TickContext, kind: "cache" | "loadBalancer"):
 
 export function getCapacity(ctx: TickContext): number {
   const serverSpec = getServerSpec(ctx);
+  const base = serverSpec.capacityPerTick * ctx.config.serverCapacityMul;
   if (hasPlacedNode(ctx, "loadBalancer")) {
-    return serverSpec.capacityPerTick * getLoadBalancerSpec(ctx).capacityMultiplier;
+    return (
+      base *
+      getLoadBalancerSpec(ctx).capacityMultiplier *
+      ctx.config.lbCapacityMul
+    );
   }
-  return serverSpec.capacityPerTick;
+  return base;
 }

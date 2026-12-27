@@ -5,9 +5,11 @@ import { CONTRACTS, RIVAL_CLANS, WORLD_SPEC } from "@/registries/world";
 import { TICKS_PER_SEC } from "./constants";
 import type {
   NodeInstanceState,
+  ShiftConfig,
   SimulationState,
   UserCommand,
 } from "@/types";
+import { DEFAULT_SHIFT_CONFIG } from "@/types";
 import { EventBus } from "./events";
 import { mulberry32, type RNG } from "./rng";
 import type { TickContext, TickCounters } from "./context";
@@ -22,25 +24,35 @@ export class SimulationEngine {
   state: SimulationState;
   readonly events = new EventBus();
   private rng: RNG;
+  private config: ShiftConfig;
 
-  constructor(seed: number) {
+  constructor(seed: number, config: ShiftConfig = DEFAULT_SHIFT_CONFIG) {
     this.rng = mulberry32(seed);
-    this.state = SimulationEngine.createInitialState(seed);
+    this.config = config;
+    this.state = SimulationEngine.createInitialState(seed, config);
   }
 
-  static createInitialState(seed: number): SimulationState {
+  static createInitialState(
+    seed: number,
+    config: ShiftConfig = DEFAULT_SHIFT_CONFIG,
+  ): SimulationState {
     const lastPhase = TRAFFIC_SPIKE_SPEC.phases[TRAFFIC_SPIKE_SPEC.phases.length - 1];
+    const nodes: NodeInstanceState[] = [
+      { id: 0, kind: "server", segmentId: null },
+    ];
+    let nextId = 1;
+    for (const kind of config.preplaced) {
+      nodes.push({ id: nextId++, kind, segmentId: "main" });
+    }
     return {
       tick: 0,
       totalTicks: lastPhase.untilSec * TICKS_PER_SEC,
       phase: "running",
       seed,
-      nextId: 1,
+      nextId,
       cacheAccumulator: 0,
       packets: [],
-      nodes: [
-        { id: 0, kind: "server", segmentId: null },
-      ],
+      nodes,
       server: {
         heat: 0,
         onFire: false,
@@ -108,6 +120,7 @@ export class SimulationEngine {
       nodeSpecs: NODE_SPECS,
       tps: TICKS_PER_SEC,
       counters: this.freshCounters(),
+      config: this.config,
     };
 
     trafficSystem(ctx);
@@ -227,7 +240,7 @@ export class SimulationEngine {
       case "RESTART": {
         const seed = command.seed ?? (Date.now() & 0xffffffff);
         this.rng = mulberry32(seed);
-        this.state = SimulationEngine.createInitialState(seed);
+        this.state = SimulationEngine.createInitialState(seed, this.config);
         return;
       }
     }
