@@ -92,26 +92,53 @@ describe("meta engine", () => {
   it("derives the shift loadout from building levels", () => {
     const meta = createInitialMeta(T0);
     const base = buildShiftConfig(meta);
-    expect(base.preplaced).toEqual(["cache", "loadBalancer"]);
-    expect(base.serverCapacityMul).toBe(1);
-    expect(base.serverMaxHeatMul).toBe(1);
-    expect(base.cacheCapacityMul).toBe(1);
-    expect(base.lbCapacityMul).toBe(1);
+    expect(base).not.toBeNull();
+    expect(base!.preplaced).toEqual(["cache", "loadBalancer"]);
+    expect(base!.serverCapacityMul).toBe(1);
+    expect(base!.serverMaxHeatMul).toBe(1);
+    expect(base!.cacheCapacityMul).toBe(1);
+    expect(base!.lbCapacityMul).toBe(1);
 
     const upgraded = withLevel(withLevel(withLevel(meta, "server", 3), "cache", 2), "loadBalancer", 2);
     const cfg = buildShiftConfig(upgraded);
-    expect(cfg.serverCapacityMul).toBeCloseTo(1.12);
-    expect(cfg.serverMaxHeatMul).toBeCloseTo(1.1);
-    expect(cfg.cacheCapacityMul).toBeCloseTo(1.15);
-    expect(cfg.lbCapacityMul).toBeCloseTo(1.1);
+    expect(cfg).not.toBeNull();
+    expect(cfg!.serverCapacityMul).toBeCloseTo(1.12);
+    expect(cfg!.serverMaxHeatMul).toBeCloseTo(1.1);
+    expect(cfg!.cacheCapacityMul).toBeCloseTo(1.15);
+    expect(cfg!.lbCapacityMul).toBeCloseTo(1.1);
 
     const noCache = {
       ...meta,
       buildings: meta.buildings.filter((b) => b.kind !== "cache"),
     };
     const cfgNoCache = buildShiftConfig(noCache);
-    expect(cfgNoCache.preplaced).toEqual(["loadBalancer"]);
-    expect(cfgNoCache.cacheCapacityMul).toBe(1);
+    expect(cfgNoCache).not.toBeNull();
+    expect(cfgNoCache!.preplaced).toEqual(["loadBalancer"]);
+    expect(cfgNoCache!.cacheCapacityMul).toBe(1);
+  });
+
+  it("blocks shifts when the guild has no Server HQ (stale-flag fixture)", () => {
+    const meta = createInitialMeta(T0);
+    const serverless: MetaState = {
+      ...meta,
+      buildings: meta.buildings
+        .filter((b) => b.kind !== "server")
+        .map((b) => ({ ...b, level: 5 })),
+    };
+    expect(buildShiftConfig(serverless)).toBeNull();
+    // a blocked run must not charge money or occupy anything
+    expect(serverless.cash).toBe(meta.cash);
+    expect(serverless.shiftsPlayed).toBe(meta.shiftsPlayed);
+  });
+
+  it("pays no idle income without a Server HQ", () => {
+    const meta = createInitialMeta(T0);
+    const serverless = {
+      ...meta,
+      buildings: meta.buildings.filter((b) => b.kind !== "server"),
+    };
+    const after = tickMeta(serverless, T0 + 10_000);
+    expect(after.cash).toBe(serverless.cash);
   });
 
   it("applyShiftResult grants rewards on victory by rank", () => {
@@ -209,5 +236,30 @@ describe("meta persistence", () => {
     expect(deserializeMeta("not json")).toBeNull();
     expect(deserializeMeta(JSON.stringify({ version: 2, buildings: [] }))).toBeNull();
     expect(deserializeMeta(JSON.stringify({ version: 1 }))).toBeNull();
+  });
+
+  it("repairs a server-less save with a starter Server HQ", () => {
+    const meta = createInitialMeta(T0);
+    const serverless: MetaState = {
+      ...meta,
+      buildings: meta.buildings.filter((b) => b.kind !== "server"),
+    };
+    const repaired = deserializeMeta(serializeMeta(serverless));
+    expect(repaired).not.toBeNull();
+    expect(repaired!.buildings.some((b) => b.kind === "server")).toBe(true);
+    expect(repaired!.buildings.filter((b) => b.kind === "cache")).toHaveLength(1);
+    expect(repaired!.buildings.filter((b) => b.kind === "loadBalancer")).toHaveLength(1);
+    // the repaired base passes the deployment gate
+    expect(buildShiftConfig(repaired!)).not.toBeNull();
+  });
+
+  it("repairs a save with no buildings at all", () => {
+    const meta = createInitialMeta(T0);
+    const empty: MetaState = { ...meta, buildings: [] };
+    const repaired = deserializeMeta(serializeMeta(empty));
+    expect(repaired).not.toBeNull();
+    expect(repaired!.buildings).toHaveLength(1);
+    expect(repaired!.buildings[0].kind).toBe("server");
+    expect(buildShiftConfig(repaired!)).not.toBeNull();
   });
 });

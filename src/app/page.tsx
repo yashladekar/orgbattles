@@ -1,8 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { MetaState, ShiftRewardDelta, SimulationState } from "@/types";
+import type {
+  MetaState,
+  ShiftConfig,
+  ShiftRewardDelta,
+  SimulationState,
+} from "@/types";
 import {
+  SHIFT_BLOCKED_REASON,
   applyShiftResult,
   buildShiftConfig,
   createInitialMeta,
@@ -58,6 +64,7 @@ export default function GamePage() {
   const screenRef = useRef<Screen>("title");
   const viewRef = useRef<ViewKind>("server-room");
   const resultAppliedRef = useRef(false);
+  const shiftConfigRef = useRef<ShiftConfig | null>(null);
   const hqUiRef = useRef<HqUiState>({ selectedId: null, drag: null, newGuildArmed: false });
   const newGuildArmTimerRef = useRef<number | null>(null);
 
@@ -73,6 +80,7 @@ export default function GamePage() {
   const [view, setView] = useState<ViewKind>("server-room");
   const [muted, setMuted] = useState(false);
   const [lastDelta, setLastDelta] = useState<ShiftRewardDelta | null>(null);
+  const [shiftBlocked, setShiftBlocked] = useState(false);
 
   const getSound = useCallback(() => {
     if (!soundRef.current) soundRef.current = new SoundEngine();
@@ -87,12 +95,20 @@ export default function GamePage() {
   const startShift = useCallback(() => {
     const cur = metaRef.current;
     if (!cur) return;
+    const config = buildShiftConfig(cur);
+    if (!config) {
+      getSound().play("deny");
+      setShiftBlocked(true);
+      return;
+    }
+    shiftConfigRef.current = config;
+    setShiftBlocked(false);
     commitMeta(tickMeta(cur, Date.now()));
     setView("server-room");
     viewRef.current = "server-room";
     screenRef.current = "shift";
     setScreen("shift");
-  }, [commitMeta]);
+  }, [commitMeta, getSound]);
 
   // Keep the ref in sync and persist every guild change.
   useEffect(() => {
@@ -202,13 +218,15 @@ export default function GamePage() {
     if (!canvas) return;
 
     const baseMeta = metaRef.current ?? createInitialMeta(Date.now());
+    const config = shiftConfigRef.current ?? buildShiftConfig(baseMeta);
+    if (!config) return;
     const sound = getSound();
     resultAppliedRef.current = false;
     setLastDelta(null);
     peakHeatRef.current = 0;
     setPeakHeat(0);
 
-    const loop = new LocalLoop(Date.now() & 0xffffffff, buildShiftConfig(baseMeta));
+    const loop = new LocalLoop(Date.now() & 0xffffffff, config);
     loopRef.current = loop;
     const renderer = new CanvasRenderer(canvas, loop.events);
     rendererRef.current = renderer;
@@ -390,6 +408,7 @@ export default function GamePage() {
           <span>
             <b>RUN SHIFT</b> — earn cash, users &amp; trophies in the 60s defense round
           </span>
+          {shiftBlocked && <span className="shift-blocked">{SHIFT_BLOCKED_REASON}</span>}
         </div>
       )}
       {screen === "shift" && (

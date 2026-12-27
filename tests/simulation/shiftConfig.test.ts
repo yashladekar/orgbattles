@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SimulationEngine } from "@/simulation/engine";
 import { DEFAULT_SHIFT_CONFIG } from "@/types";
+import { buildShiftConfig, createInitialMeta } from "@/meta/metaEngine";
 
 function measure(engine: SimulationEngine) {
   let peakHeat = 0;
@@ -89,5 +90,17 @@ describe("shift config (base-derived loadout)", () => {
     expect(base.defeatReason).toBe("crash");
     expect(tough.phase).toBe("defeat");
     expect(tough.defeatTick).toBeGreaterThan(base.defeatTick);
+  });
+
+  it("fully-provisioned base config serves traffic end to end", () => {
+    const config = buildShiftConfig(createInitialMeta(1_000_000));
+    expect(config).not.toBeNull();
+    const engine = new SimulationEngine(42, config!);
+    let guard = 0;
+    while (engine.state.phase === "running" && guard++ < 6000) {
+      engine.tick();
+    }
+    expect(engine.state.phase).toBe("victory");
+    expect(engine.state.resources.usersServed).toBeGreaterThan(0);
   });
 });

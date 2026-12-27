@@ -71,9 +71,12 @@ export function tickMeta(meta: MetaState, now: number): MetaState {
   });
 
   const serverBuilding = buildings.find((b) => b.kind === "server");
-  const serverDef = getServerLevel(serverBuilding?.level ?? 1);
   const elapsedSec = Math.max(0, (now - meta.lastSeenAt) / 1000);
-  const cash = Math.min(serverDef.cashCap, meta.cash + serverDef.incomePerSec * elapsedSec);
+  let cash = meta.cash;
+  if (serverBuilding) {
+    const serverDef = getServerLevel(serverBuilding.level);
+    cash = Math.min(serverDef.cashCap, cash + serverDef.incomePerSec * elapsedSec);
+  }
 
   return {
     ...meta,
@@ -133,7 +136,14 @@ export function repositionBuilding(
   };
 }
 
-export function buildShiftConfig(meta: MetaState): ShiftConfig {
+export const SHIFT_BLOCKED_REASON =
+  "Shift blocked: your guild has no Server HQ. Reload the page to repair the base, or start a new guild.";
+
+export function buildShiftConfig(meta: MetaState): ShiftConfig | null {
+  if (!hasBuilding(meta, "server")) {
+    return null;
+  }
+
   const preplaced: ShiftConfig["preplaced"] = [];
   if (hasBuilding(meta, "cache")) preplaced.push("cache");
   if (hasBuilding(meta, "loadBalancer")) preplaced.push("loadBalancer");

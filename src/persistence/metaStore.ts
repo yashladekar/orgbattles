@@ -1,9 +1,36 @@
 import type { MetaState } from "@/types";
+import { META_SPEC } from "@/registries/buildings";
 
 const STORAGE_KEY = "orgbattles.meta.v1";
 
 export function serializeMeta(meta: MetaState): string {
   return JSON.stringify(meta);
+}
+
+function ensureServerBuilding(meta: MetaState): MetaState {
+  if (meta.buildings.some((b) => b.kind === "server")) return meta;
+  const starter = META_SPEC.startBuildings.find((b) => b.kind === "server");
+  if (!starter) return meta;
+  const nextId =
+    typeof meta.nextBuildingId === "number" && meta.nextBuildingId > 0
+      ? meta.nextBuildingId
+      : meta.buildings.length + 1;
+  return {
+    ...meta,
+    buildings: [
+      ...meta.buildings,
+      {
+        id: nextId,
+        kind: "server" as const,
+        level: 1,
+        x: starter.x,
+        y: starter.y,
+        upgradeStartedAt: null,
+        upgradeEndsAt: null,
+      },
+    ],
+    nextBuildingId: nextId + 1,
+  };
 }
 
 export function deserializeMeta(raw: string | null): MetaState | null {
@@ -13,7 +40,7 @@ export function deserializeMeta(raw: string | null): MetaState | null {
     if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.buildings)) {
       return null;
     }
-    return parsed;
+    return ensureServerBuilding(parsed);
   } catch {
     return null;
   }

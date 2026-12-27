@@ -109,6 +109,12 @@ a {
   letter-spacing: 0.5px;
 }
 
+.role-strip .shift-blocked {
+  color: #ff6b6b;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
 /* ---------- View tabs + mute ---------- */
 .view-tabs {
   display: flex;
