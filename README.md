@@ -1,3 +1,18 @@
+# OrgBattles • Founder Studio
+
+Open the isometric office at `/`. Click **Client** and **Reproduce the complaint**. Use WASD or arrows to select a desk, E to open it and Escape to close. The second route, `/hq`, keeps the legacy arcade and its saved base.
+
+- Install with `pnpm install --frozen-lockfile`. Run `pnpm dev`, or `pnpm build` then `pnpm start`.
+- Run `pnpm typecheck`, `pnpm lint` and `pnpm test`. The offline edition is built with `node scripts/standalone.mjs` after installing development dependencies. Open `build/OrgBattle-Studio.html` locally. The script reuses the bundler from the pinned test toolchain.
+- The standalone edition includes all three client projects, practice, saved drafts, blueprints and challenge codes. It omits the Next.js HQ and network rooms. Browser-local storage is per origin and may be unavailable for local files. Keep the same file location. Share a code from Delivery to keep a portable plan. Codes contain the plan and bid, not career progress.
+- For live play run `ORGBATTLES_LAN=1 pnpm start` after building on a trusted LAN. Use a single Node process and open the same host in each browser. Rooms are disabled by default. No accounts, encrypted transport, durable storage, public matchmaking or anti-cheat. Keep invitation codes private and do not expose this experimental host to the internet.
+- In **Guild match**, a lead creates a match for the current venue. Give teammates your team code and the other lead the rival code. Others choose a vacant seat. Pull a draft, edit in the office, return to Guild match and publish. A lead covers vacant seats. The QA reviewer pulls the latest design before sign-off. Revisions invalidate review. Only the lead ships. Both teams must deliver before comparing scores. Per-player drafts stay local. Save a blueprint before replacing a draft. Leave seats explicitly or allow two minutes after disconnection. A room expires after one hour without activity.
+- A **Delivery** challenge can be played asynchronously with a link or offline code. Compare or fork a design without a clock. Only one career invoice is paid per signed client. Scores are for friendly competition.
+
+See [research, decisions and playtest guide](docs/Founder-Studio-Research.md) for the evidence, limitations and remaining features.
+
+---
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

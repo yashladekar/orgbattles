@@ -663,3 +663,6 @@ a {
   background: rgba(34, 211, 238, 0.12);
   filter: none;
 }
+
+.studio-entry {color:#fcd599;font-size:14px;font-weight:700;padding:7px 10px; border-bottom:1px solid #fcd59977;}
+.studio-entry:hover {color:white;}

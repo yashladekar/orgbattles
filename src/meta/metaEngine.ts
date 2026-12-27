@@ -71,11 +71,18 @@ export function tickMeta(meta: MetaState, now: number): MetaState {
   });
 
   const serverBuilding = buildings.find((b) => b.kind === "server");
-  const elapsedSec = Math.max(0, (now - meta.lastSeenAt) / 1000);
+  const previous = meta.buildings.find((b) => b.kind === "server");
+  let since = meta.lastSeenAt;
   let cash = meta.cash;
   if (serverBuilding) {
     const serverDef = getServerLevel(serverBuilding.level);
-    cash = Math.min(serverDef.cashCap, cash + serverDef.incomePerSec * elapsedSec);
+    if (previous?.upgradeEndsAt != null && previous.upgradeEndsAt <= now) {
+      const before = getServerLevel(previous.level);
+      const seconds = Math.max(0, previous.upgradeEndsAt - since) / 1000;
+      cash = Math.min(before.cashCap, cash + before.incomePerSec * seconds);
+      since = Math.max(since, previous.upgradeEndsAt);
+    }
+    cash = Math.min(serverDef.cashCap, cash + serverDef.incomePerSec * Math.max(0, now - since) / 1000);
   }
 
   return {

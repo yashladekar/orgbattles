@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 interface TitleScreenProps {
   onStart: () => void;
@@ -53,6 +54,7 @@ export function TitleScreen({ onStart, muted, onToggleMute }: TitleScreenProps) 
         ENTER HQ
       </button>
 
+      <Link href="/" className="studio-entry">Founder Studio · Untimed career →</Link>
       <div className="title-hints">
         Upgrade your HQ · run shifts to earn cash, users &amp; trophies · outgrow rival guilds
       </div>

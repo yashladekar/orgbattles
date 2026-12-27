@@ -263,3 +263,15 @@ describe("meta persistence", () => {
     expect(buildShiftConfig(repaired!)).not.toBeNull();
   });
 });
+
+it("earns at the old rate until server upgrade completion even across a long absence", () => {
+ const meta=createInitialMeta(1_000)
+ meta.cash=0
+ const server=meta.buildings.find(b=>b.kind==="server")!
+ server.upgradeStartedAt=1000
+ server.upgradeEndsAt=61000
+ const single=tickMeta(meta,71000)
+ const stepped=tickMeta(tickMeta(meta,61000),71000)
+ expect(single.cash).toBe(150)
+ expect(stepped.cash).toBe(single.cash)
+})

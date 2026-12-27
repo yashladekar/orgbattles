@@ -104,3 +104,10 @@
   - Tests: `tests/meta/meta.test.ts` (+4: stale-flag gate, no-income, save repair ×2), `tests/simulation/shiftConfig.test.ts` (+1 fully-provisioned replay).
 - **Verified:** 60/60 tests (was 55); typecheck, lint, build green. Browser: tampered save (server removed) repaired on reload (server re-added id 4, nextId 5); RUN SHIFT → SYSTEM SURVIVED 3172, 2758 served, peak heat 17%, +$276/+5 trophies.
 - **Notes:** sim engine, scoring, and balance registries untouched. The blocked-UI branch is a safety net — repair-on-load makes it unreachable in normal play; the gate itself is unit-tested.
+
+## Founder Studio • playable office branch
+
+- The office at / is the default. The existing 60-second arcade remains at /hq. Studio drafts, blueprint slots and career invoices use separate local storage. HQ upgrade income now splits elapsed time at the upgrade deadline.
+- Three connected client jobs. Executable visual steps, concurrency and retry traces, workload simulation, hiring, bids, one-time delivery, sandbox practice, portable challenge designs and an optional single-process LAN match. See README.md for launch and docs/Founder-Studio-Research.md for references, playtests and outstanding work.
+- Verified 70 tests in 11 suites, lint, type checking, Next production build, four HTTP clients across two simulated guilds, web and standalone browser smoke runs through the first delivery and reload. Automated coverage is not evidence of learning or human playtest outcomes.
+- Remaining limits include single-host room lifetime, local career data, simplified fixtures, separate arcade finances and no public competitive service.
