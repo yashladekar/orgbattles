@@ -1,0 +1,161 @@
+import { NODE_SPECS } from "@/registries/nodes";
+import { TRAFFIC_SPIKE_SPEC } from "@/registries/events";
+import { TICKS_PER_SEC } from "./constants";
+import type {
+  NodeInstanceState,
+  SimulationState,
+  UserCommand,
+} from "@/types";
+import { EventBus } from "./events";
+import { mulberry32, type RNG } from "./rng";
+import type { TickContext, TickCounters } from "./context";
+import { trafficSystem } from "./systems/traffic";
+import { throughputSystem } from "./systems/throughput";
+import { heatSystem } from "./systems/heat";
+import { scoringSystem } from "./systems/scoring";
+import { demandSystem } from "./systems/demand";
+
+export class SimulationEngine {
+  state: SimulationState;
+  readonly events = new EventBus();
+  private rng: RNG;
+
+  constructor(seed: number) {
+    this.rng = mulberry32(seed);
+    this.state = SimulationEngine.createInitialState(seed);
+  }
+
+  static createInitialState(seed: number): SimulationState {
+    const lastPhase = TRAFFIC_SPIKE_SPEC.phases[TRAFFIC_SPIKE_SPEC.phases.length - 1];
+    return {
+      tick: 0,
+      totalTicks: lastPhase.untilSec * TICKS_PER_SEC,
+      phase: "running",
+      seed,
+      nextId: 1,
+      packets: [],
+      nodes: [
+        { id: 0, kind: "server", segmentId: null },
+      ],
+      server: {
+        heat: 0,
+        onFire: false,
+        fireTicksLeft: 0,
+        crashed: false,
+        warned: false,
+      },
+      wave: {
+        phaseIndex: 0,
+        prevPhaseIndex: 0,
+        intensity: TRAFFIC_SPIKE_SPEC.phases[0].intensity,
+        surgeStarted: false,
+        spawnAccumulator: 0,
+      },
+      resources: {
+        usersServed: 0,
+        trust: TRAFFIC_SPIKE_SPEC.trustStart,
+        score: 0,
+        featureShipped: false,
+        trafficBoostActive: false,
+        demandOpen: false,
+        demandDeadlineTick: null,
+      },
+      pipe: {
+        id: "main",
+        serverPos: TRAFFIC_SPIKE_SPEC.serverPos,
+      },
+      defeatReason: null,
+    };
+  }
+
+  tick(): void {
+    if (this.state.phase !== "running") {
+      return;
+    }
+
+    const ctx: TickContext = {
+      state: this.state,
+      rng: this.rng,
+      events: this.events,
+      spec: TRAFFIC_SPIKE_SPEC,
+      nodeSpecs: NODE_SPECS,
+      tps: TICKS_PER_SEC,
+      counters: this.freshCounters(),
+    };
+
+    trafficSystem(ctx);
+    throughputSystem(ctx);
+    heatSystem(ctx);
+    scoringSystem(ctx);
+    demandSystem(ctx);
+
+    this.state.tick++;
+  }
+
+  applyCommand(command: UserCommand): void {
+    switch (command.type) {
+      case "PLACE_NODE": {
+        if (this.state.phase !== "running") return;
+        const spec = NODE_SPECS[command.kind];
+        const placed = this.state.nodes.filter((n) => n.kind === command.kind).length;
+        if (placed >= spec.maxOnBoard) return;
+        const node: NodeInstanceState = {
+          id: this.state.nextId++,
+          kind: command.kind,
+          segmentId: this.state.pipe.id,
+        };
+        this.state.nodes.push(node);
+        return;
+      }
+      case "REMOVE_NODE": {
+        if (this.state.phase !== "running") return;
+        this.state.nodes = this.state.nodes.filter((n) => n.id !== command.nodeId);
+        return;
+      }
+      case "SHIP_FEATURE": {
+        if (this.state.phase !== "running") return;
+        const resources = this.state.resources;
+        if (!resources.demandOpen || resources.featureShipped) return;
+        resources.featureShipped = true;
+        resources.trafficBoostActive = true;
+        resources.trust = Math.min(
+          TRAFFIC_SPIKE_SPEC.trustStart,
+          resources.trust + TRAFFIC_SPIKE_SPEC.featureTrustBonus,
+        );
+        resources.demandOpen = false;
+        resources.demandDeadlineTick = null;
+        this.events.emit({ type: "FEATURE_SHIPPED" });
+        this.events.emit({ type: "TRUST_CHANGED", trust: resources.trust });
+        return;
+      }
+      case "RESTART": {
+        const seed = command.seed ?? (Date.now() & 0xffffffff);
+        this.rng = mulberry32(seed);
+        this.state = SimulationEngine.createInitialState(seed);
+        return;
+      }
+    }
+  }
+
+  snapshot(): SimulationState {
+    const s = this.state;
+    return {
+      ...s,
+      packets: s.packets.map((p) => ({ ...p })),
+      nodes: s.nodes.map((n) => ({ ...n })),
+      server: { ...s.server },
+      wave: { ...s.wave },
+      resources: { ...s.resources },
+      pipe: { ...s.pipe },
+    };
+  }
+
+  private freshCounters(): TickCounters {
+    return {
+      arrivals: 0,
+      servedThisTick: 0,
+      failedThisTick: 0,
+      cacheBudget: 0,
+    };
+  }
+}

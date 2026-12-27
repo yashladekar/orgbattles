@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import { seedEngine, runTicks, runUntilEnd } from "./helpers";
+
+describe("scoring system", () => {
+  it("wins when the spike is survived with mitigation", () => {
+    const engine = seedEngine(3);
+    engine.applyCommand({ type: "PLACE_NODE", kind: "cache" });
+    engine.applyCommand({ type: "PLACE_NODE", kind: "loadBalancer" });
+    let victoryScore: number | null = null;
+    engine.events.on("GAME_VICTORY", (e) => {
+      victoryScore = e.score;
+    });
+    runUntilEnd(engine);
+    expect(engine.state.phase).toBe("victory");
+    expect(victoryScore).not.toBeNull();
+    expect(engine.state.resources.score).toBe(victoryScore);
+  });
+
+  it("defeats on crash before the spike ends", () => {
+    const engine = seedEngine(5);
+    runUntilEnd(engine);
+    expect(engine.state.phase).toBe("defeat");
+    expect(engine.state.defeatReason).toBe("crash");
+    expect(engine.state.resources.score).toBe(0);
+  });
+
+  it("shipping the feature multiplies the final score", () => {
+    const engine = seedEngine(9);
+    engine.applyCommand({ type: "PLACE_NODE", kind: "cache" });
+    engine.applyCommand({ type: "PLACE_NODE", kind: "loadBalancer" });
+    runTicks(engine, 900);
+    engine.tick(); // demand opens at 30s
+    expect(engine.state.resources.demandOpen).toBe(true);
+    engine.applyCommand({ type: "SHIP_FEATURE" });
+    expect(engine.state.resources.featureShipped).toBe(true);
+    expect(engine.state.resources.trafficBoostActive).toBe(true);
+    runUntilEnd(engine);
+    expect(engine.state.phase).toBe("victory");
+    expect(Math.abs(engine.state.resources.score - engine.state.resources.usersServed * 1.5)).toBeLessThan(1e-9);
+  });
+
+  it("shipping boosts incoming traffic", () => {
+    const shipped = seedEngine(13);
+    const control = seedEngine(13);
+    for (const e of [shipped, control]) {
+      e.applyCommand({ type: "PLACE_NODE", kind: "cache" });
+      e.applyCommand({ type: "PLACE_NODE", kind: "loadBalancer" });
+    }
+    runTicks(shipped, 900);
+    runTicks(control, 900);
+    shipped.tick();
+    control.tick();
+    shipped.applyCommand({ type: "SHIP_FEATURE" });
+    let shippedSpawns = 0;
+    let controlSpawns = 0;
+    shipped.events.on("PACKET_SPAWNED", () => shippedSpawns++);
+    control.events.on("PACKET_SPAWNED", () => controlSpawns++);
+    runTicks(shipped, 300);
+    runTicks(control, 300);
+    expect(shippedSpawns).toBeGreaterThan(controlSpawns);
+  });
+
+  it("defeats when trust hits zero", () => {
+    const engine = seedEngine();
+    let defeatReason: string | null = null;
+    engine.events.on("GAME_DEFEAT", (e) => {
+      defeatReason = e.reason;
+    });
+    engine.state.resources.trust = 0;
+    runTicks(engine, 1);
+    expect(engine.state.phase).toBe("defeat");
+    expect(engine.state.defeatReason).toBe("trust");
+    expect(defeatReason).toBe("trust");
+  });
+
+  it("restart resets to a fresh running state", () => {
+    const engine = seedEngine();
+    runUntilEnd(engine);
+    expect(engine.state.phase).toBe("defeat");
+    engine.applyCommand({ type: "RESTART", seed: 42 });
+    expect(engine.state.phase).toBe("running");
+    expect(engine.state.tick).toBe(0);
+    expect(engine.state.resources.usersServed).toBe(0);
+    expect(engine.state.server.heat).toBe(0);
+  });
+});

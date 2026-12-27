@@ -1,69 +1,66 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+"use client";
 
-export default function Home() {
+import { useEffect, useRef, useState } from "react";
+import type { SimulationState } from "@/types";
+import { LocalLoop } from "@/network/LocalLoop";
+import { CanvasRenderer } from "@/renderer/CanvasRenderer";
+import { attachInput } from "@/renderer/input";
+import { Hud } from "@/renderer/ui/Hud";
+
+export default function GamePage() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const loopRef = useRef<LocalLoop | null>(null);
+  const [snapshot, setSnapshot] = useState<SimulationState | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const loop = new LocalLoop(Date.now() & 0xffffffff);
+    loopRef.current = loop;
+    const renderer = new CanvasRenderer(canvas, loop.events);
+    const input = attachInput(canvas, {
+      getSnapshot: () => loop.state,
+      dispatch: (command) => loop.dispatch(command),
+    });
+
+    loop.start((state) => {
+      renderer.draw(state, input.drag);
+      setSnapshot(state);
+    });
+
+    return () => {
+      loop.stop();
+      input.detach();
+      renderer.destroy();
+      loopRef.current = null;
+    };
+  }, []);
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main className="game-shell">
+      <div className="game-title">
+        <h1>ORGBATTLES</h1>
+        <span>Heat &amp; Rescue — keep production alive for 60 seconds</span>
+      </div>
+      <div className="canvas-wrap">
+        <canvas ref={canvasRef} width={960} height={540} className="game-canvas" />
+        {snapshot && (
+          <Hud
+            snapshot={snapshot}
+            onShip={() => loopRef.current?.dispatch({ type: "SHIP_FEATURE" })}
+            onRestart={() => loopRef.current?.restart()}
+          />
+        )}
+      </div>
+      <div className="role-strip">
+        <span>
+          <b>ARCHITECT</b> — drag Cache / Load Balancer onto the pipe
+        </span>
+        <span>
+          <b>PM</b> — ship the feature when market demand appears
+        </span>
+      </div>
+    </main>
   );
 }
