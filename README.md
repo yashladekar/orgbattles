@@ -10,6 +10,14 @@ Open **Products** to build a booking app, wiki or storefront. Try Discovery on a
 - In **Guild match**, expand **Guild product workshop**. All members can change the shared draft. Only the lead can deploy or run a month. A separate product revision prevents spending twice on a stale draft. Each side owns its own funds and earns client profit on delivery. Room products expire with the room and are separate from your saved studio and the match score.
 - Demand follows a repeating four-month cycle with growth capped at eight additional clients. Forecasts are deterministic. Prices are prototype balancing values.
 
+## Market street
+
+Open **Products**, launch a product and choose **Visit market**. Standalone and local studio seasons face Orbit Labs, a scripted competitor. Try a $4 booking app in the first round. Follow the Budget group, look for overflow and decide whether to invest in the extra server before the reliability round. Select a group to follow its buyers and use **Replay crowd** to watch the allocation again for free.
+
+Each round represents a shared software budget across product categories. Buyers weigh the price relative to their category, visibility, capacity, features and support. Segment preferences rotate through budget, reliability, innovation and support. A buyer who finds a full service tries the other one. The results show each group's split, unserved customers and share of all buyers. The season winner is the organization with more client subscriptions across four rounds. Operating profit breaks ties. The next season resets the score and retains cash and installed components.
+
+For local network play, open **Guild match** and join opposing guilds as leads. Each guild launches a product through **Guild product workshop**. Open **Guild marketplace** and lock a price. Opponents see only readiness until both offers arrive. A locked offer freezes product edits and can be withdrawn before settlement. The server settles both sides in one action, pays sales into each guild's own cash balance, charges one month of upkeep and advances each product's clock. No timer or background charges apply. Regular workshop months earn money without adding market points. Seasonal market results are separate from the client delivery comparison.
+
 ## Running the game
 
 - Install with `pnpm install --frozen-lockfile`. Run `pnpm dev`, or `pnpm build` then `pnpm start`.

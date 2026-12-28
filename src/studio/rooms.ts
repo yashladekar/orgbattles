@@ -1,9 +1,17 @@
-import { initialProduct, operate, type Product } from "./products";
+import { contest } from "./market";
+import {
+  makeOffer,
+  settle,
+  initialProduct,
+  operate,
+  type Product,
+} from "./products";
 import { randomUUID } from "node:crypto";
 import type { Seat, Side, RequestData, ResponseData } from "@/types/room";
 import type { Plan } from "@/types/studio";
 import { briefs, starter, decodePlan, evaluate } from "./workshop";
 interface Team {
+  bid?: number;
   product: Product;
   code: string;
   plan: Plan;
@@ -107,6 +115,38 @@ export function createHub() {
         );
       if (seat !== "Lead" && op.kind !== "toggle" && op.kind !== "reset")
         throw Error("Only the lead can spend guild funds.");
+      if (op.kind === "withdraw") {
+        if (t.bid === undefined) throw Error("No price locked.");
+        t.bid = undefined;
+        t.product.revision++;
+        log("Lead withdrew the offer.");
+        return read(seat);
+      }
+      if (t.bid !== undefined)
+        throw Error("Withdraw the market offer before editing.");
+      if (op.kind === "bid") {
+        const funds = (team: Team) =>
+          team.delivered ? evaluate(team.plan, game!.chapter).profit : 0;
+        const myOffer = makeOffer(t.product, op.tier, funds(t));
+        if (other.bid === undefined) {
+          t.bid = op.tier;
+          t.product.revision++;
+          log("Lead locked a market offer.");
+          return read(seat);
+        }
+        const theirOffer = makeOffer(other.product, other.bid, funds(other));
+        const pair =
+          side === 0
+            ? contest(myOffer, theirOffer, t.product.market.round)
+            : contest(theirOffer, myOffer, t.product.market.round);
+        for (const i of [0, 1] as const) {
+          const team = game.teams[i];
+          team.product = settle(team.product, pair[i]);
+          team.bid = undefined;
+          team.log = [team.product.last, ...team.log].slice(0, 5);
+        }
+        return read(seat);
+      }
       t.product = operate(
         t.product,
         op,
@@ -163,6 +203,9 @@ export function createHub() {
       m.last = now;
       game!.last = now;
       return {
+        bid: t.bid,
+        rivalReady: other.bid !== undefined,
+        rivalLive: !!other.product.live.length,
         product: structuredClone(t.product),
         token: m.token,
         code: t.code,

@@ -18,6 +18,8 @@ import { operate, balance } from "./products";
 import { Flow, Launch, Schedule } from "./Flow";
 import "./studio.css";
 import "./flow.css";
+import "./market.css";
+import { MarketView } from "./MarketView";
 
 const ratings = [
   "Quote",
@@ -190,6 +192,7 @@ export default function Studio({ offline = false }: { offline?: boolean }) {
           /3 clients
         </div>
         <div>
+          <button onClick={() => open(9)}>Market</button>
           <button onClick={() => open(8)}>Products</button>
           <button onClick={() => open(6)}>Portfolio</button>
           {!offline && <button onClick={() => open(7)}>Guild match</button>}
@@ -255,9 +258,11 @@ export default function Studio({ offline = false }: { offline?: boolean }) {
           <div className="sheetHead">
             <div>
               <small>
-                {desk === 8
-                  ? "Studio / Products"
-                  : brief.name + " / " + (desks[desk] ?? "Teams")}
+                {desk === 9
+                  ? "Commerce / Market"
+                  : desk === 8
+                    ? "Studio / Products"
+                    : brief.name + " / " + (desks[desk] ?? "Teams")}
               </small>
               <h1>
                 {
@@ -271,12 +276,29 @@ export default function Studio({ offline = false }: { offline?: boolean }) {
                     "Career portfolio",
                     "Guild match",
                     "Product workshop",
+                    "Market street",
                   ][desk]
                 }
               </h1>
             </div>
             <button onClick={() => open(-1)}>← Office</button>
           </div>
+          {desk === 9 && (
+            <MarketView
+              s={book.product}
+              profit={wallet}
+              act={(op) =>
+                store({ ...book, product: operate(book.product, op, wallet) })
+              }
+              workshop={() => open(8)}
+            />
+          )}
+          {desk === 8 && (
+            <div className="marketTop">
+              <small>Compete for customers against Orbit Labs</small>
+              <button onClick={() => open(9)}>Visit market →</button>
+            </div>
+          )}
           {desk === 8 && (
             <ProductLab
               state={book.product}

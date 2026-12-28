@@ -117,3 +117,9 @@
 - Client, Build and Test lab use the booking simulation directly. Each frame records the buyer, outcome and active holds. The launch room shows traffic by wave. Staffing shows task overlap on the calendar.
 - Added a local studio product and a separate product per LAN side. All teammates can design the product. The lead authorizes expenses. The host calculates costs, checks product revisions and keeps client work and product budgets separate from the other side.
 - The career save accepts older saves without product data. One simulated month advances only on command. This prototype uses one live configuration at a time, predefined parts and deterministic seasonal demand. No background maintenance or durable LAN storage.
+
+## Market street
+
+- Added an interactive street scene, buyer group filters, capacity overflow, pricing decisions, shared demand and four-round seasons. Local career play uses a scripted competitor. LAN guild leads submit sealed prices and may withdraw until both sides commit.
+- Market accounting uses the existing product ledger. Local saves without market state begin at round one. No public matchmaking or cross-room standings.
+- Tested segment preferences, capacity limits, paired settlement, permission checks, withdrawal, stale revisions, saved results and season rollover.

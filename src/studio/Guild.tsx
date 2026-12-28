@@ -1,3 +1,4 @@
+import { MarketView } from "./MarketView";
 import { ProductLab } from "./ProductLab";
 import type { Operation } from "./products";
 import { useState, useEffect, useRef } from "react";
@@ -226,15 +227,37 @@ export function Guild({
           )}
           <details>
             <summary>
-              Guild product workshop · Month {room.product.month + 1}
+              Guild marketplace ·{" "}
+              {room.bid !== undefined
+                ? "Offer locked"
+                : room.rivalReady
+                  ? "Rival ready"
+                  : "Round " + ((room.product.market.round % 4) + 1)}
             </summary>
-            <ProductLab
-              shared
-              lead={room.role === "Lead"}
-              state={room.product}
+            <MarketView
+              room={room}
+              s={room.product}
               profit={room.delivered ? (report?.profit ?? 0) : 0}
               act={(op) => send("product", op)}
             />
+          </details>
+          <details>
+            <summary>
+              Guild product workshop · Month {room.product.month + 1}
+            </summary>
+            {room.bid !== undefined ? (
+              <p>
+                Withdraw the offer in Guild marketplace to edit your product.
+              </p>
+            ) : (
+              <ProductLab
+                shared
+                lead={room.role === "Lead"}
+                state={room.product}
+                profit={room.delivered ? (report?.profit ?? 0) : 0}
+                act={(op) => send("product", op)}
+              />
+            )}
           </details>
           <section>
             {room.log.map((line, i) => (

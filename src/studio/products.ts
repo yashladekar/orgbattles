@@ -1,3 +1,14 @@
+import {
+  freshMarket,
+  restoreMarket,
+  contest,
+  count,
+  tally,
+  offsets,
+  type Offer,
+  type Market,
+  type Result,
+} from "./market";
 export const parts = [
   {
     name: "Booking app",
@@ -57,6 +68,7 @@ export const parts = [
   },
 ];
 export type Product = {
+  market: Market;
   revision: number;
   month: number;
   draft: number[];
@@ -68,9 +80,13 @@ export type Product = {
   last: string;
 };
 export type Operation =
-  { kind: "toggle"; id: number } | { kind: "reset" | "launch" | "month" };
+  | { kind: "bid"; tier: number }
+  | { kind: "withdraw" }
+  | { kind: "toggle"; id: number }
+  | { kind: "reset" | "launch" | "month" };
 export function initialProduct(): Product {
   return {
+    market: freshMarket(),
     revision: 0,
     month: 0,
     draft: [0],
@@ -110,7 +126,11 @@ export function loadProduct(raw?: Product): Product {
     typeof raw.last !== "string"
   )
     return safe;
-  return { ...raw, last: raw.last.slice(0, 130) };
+  return {
+    ...raw,
+    market: restoreMarket(raw.market),
+    last: raw.last.slice(0, 130),
+  };
 }
 export function balance(s: Product, profit: number) {
   return 300 + profit + s.revenue - s.spent - s.upkeep;
@@ -153,6 +173,13 @@ export function operate(s: Product, op: Operation, profit: number): Product {
   const next = { ...s, revision: s.revision + 1 };
   const f = forecast(s),
     cash = balance(s, profit);
+  if (op?.kind === "bid") {
+    const rival = practiceRival(s.market.round);
+    return settle(
+      s,
+      contest(makeOffer(s, op.tier, profit), rival, s.market.round)[0],
+    );
+  }
   if (op?.kind === "toggle") {
     const i = op.id;
     if (!Number.isInteger(i) || !parts[i]) throw Error("Unknown part.");
@@ -190,4 +217,48 @@ export function operate(s: Product, op: Operation, profit: number): Product {
       " upkeep paid";
   } else throw Error("Unknown product action.");
   return next;
+}
+
+export function makeOffer(s: Product, tier: number, profit: number): Offer {
+  const f = forecast(s);
+  if (f.changed || !s.live.length)
+    throw Error("Deploy your product before entering the market.");
+  if (!Number.isInteger(tier) || tier < 0 || tier > 2)
+    throw Error("Choose a valid price.");
+  if (balance(s, profit) < f.care)
+    throw Error("Lower your upkeep or deliver a client project.");
+  return { ids: [...s.live], price: f.price + offsets[tier], cost: f.care };
+}
+export function practiceRival(round: number): Offer {
+  const ids = [
+    [0, 3],
+    [2, 4],
+    [1, 5],
+    [0, 4, 7],
+  ][round % 4];
+  return {
+    ids,
+    price: [6, 16, 11, 6][round % 4],
+    cost: ids.reduce((n, i) => n + parts[i].care, 0),
+  };
+}
+export function settle(s: Product, last: Result): Product {
+  const sold = count(last.votes, "A"),
+    sales = last.mine.price * sold;
+  return {
+    ...s,
+    market: tally(s.market, last),
+    month: s.month + 1,
+    revision: s.revision + 1,
+    revenue: s.revenue + sales,
+    upkeep: s.upkeep + last.mine.cost,
+    last:
+      "Market · " +
+      sold +
+      " clients paid $" +
+      sales +
+      " · $" +
+      last.mine.cost +
+      " upkeep paid",
+  };
 }

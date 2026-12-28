@@ -22,6 +22,9 @@ export interface RequestData {
   revision?: number;
 }
 export interface ResponseData {
+  bid?: number;
+  rivalReady: boolean;
+  rivalLive: boolean;
   product: import("../studio/products").Product;
   token: string;
   code: string;

@@ -1,0 +1,317 @@
+.marketView {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 14px;
+}
+.marketTop,
+.priceLine {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.marketTop strong,
+.districts strong {
+  color: #ffd689;
+}
+.town {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at 48% 66%,
+      #f6ae77 0,
+      #ba7085 24%,
+      transparent 65%
+    ),
+    linear-gradient(#363764, #855e8a 54%, #443659 54%);
+  height: clamp(248px, 25vw, 315px);
+  border-radius: 16px;
+  border: 1px solid #a184a7;
+}
+.skyline {
+  position: absolute;
+  inset: 0 0 46%;
+  display: flex;
+  align-items: end;
+  opacity: 0.65;
+}
+.skyline i {
+  flex: 1;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 6px, #403558 6px 10px),
+    repeating-linear-gradient(#403558 0 8px, #be827b 8px 10px);
+  border-top: 4px solid #46395b;
+}
+.avenue {
+  position: absolute;
+  inset: 54% 0 0;
+  background:
+    repeating-linear-gradient(26deg, transparent 0 28px, #fcdba815 29px 30px),
+    repeating-linear-gradient(-26deg, #47395d 0 28px, #544567 29px 30px);
+  border-top: 5px solid #77607e;
+}
+.avenue:after {
+  content: "";
+  position: absolute;
+  inset: 66% 0 0;
+  background:
+    repeating-linear-gradient(90deg, #d2b996 0 26px, transparent 26px 66px)
+      center/100% 3px no-repeat,
+    #28263f;
+  border-top: 7px solid #73617c;
+  transform: perspective(80px) rotateX(12deg);
+}
+.town .shop {
+  position: absolute;
+  width: 30%;
+  height: 68%;
+  top: 12%;
+  left: 2%;
+  filter: drop-shadow(0 8px 6px #23183069);
+}
+.town .rivalShop {
+  left: auto;
+  right: 2%;
+}
+.shopName,
+.crowdTitle {
+  position: absolute;
+  top: 4%;
+  left: 17%;
+  transform: translateX(-50%);
+  text-align: center;
+  min-width: 24%;
+  font: 12px monospace;
+  background: #19172ed9;
+  padding: 6px 10px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.shopName b,
+.crowdTitle b {
+  display: block;
+  color: #7ef1d4;
+  font: bold 17px/1.35 system-ui;
+}
+.shopName.competitor {
+  left: 83%;
+}
+.competitor b {
+  color: #ffa889;
+}
+.crowdTitle {
+  top: 21%;
+  left: 50%;
+  min-width: 0;
+  padding: 8px 14px;
+}
+.crowdTitle b {
+  color: #ffdf9d;
+  font-size: 24px;
+}
+.crowd {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ped {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: clamp(8px, 1.2vw, 14px);
+  aspect-ratio: 1/1;
+  background: var(--shirt);
+  border-radius: 3px;
+  box-shadow:
+    0 3px #211a34,
+    1px 7px 3px #0f0c1c77;
+}
+.ped:before {
+  content: "";
+  position: absolute;
+  inset: -85% 9% 74%;
+  border-radius: 3px;
+  background: linear-gradient(#372341 36%, #ffc28e 36%);
+}
+.ped:after {
+  content: "";
+  position: absolute;
+  inset: 96% 10% -45%;
+  background: linear-gradient(
+    90deg,
+    #281b3a 40%,
+    transparent 40% 60%,
+    #281b3a 60%
+  );
+}
+.moveBuyer {
+  animation:
+    walkMarket 1.25s var(--delay) ease-in-out forwards,
+    marketSteps 0.25s var(--delay) 5 alternate;
+}
+@keyframes walkMarket {
+  to {
+    left: var(--x);
+    top: var(--y);
+  }
+}
+@keyframes marketSteps {
+  50% {
+    margin-top: -4px;
+  }
+  100% {
+    margin-top: 0;
+  }
+}
+.shareBar {
+  display: flex;
+  border-radius: 8px;
+  height: 10px;
+  overflow: hidden;
+}
+.districts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.studio .districts > button {
+  display: grid;
+  text-align: left;
+  gap: 4px;
+  background: #1a192f;
+  padding: 12px;
+  border-radius: 10px;
+  border-top: 3px solid #ffd68a;
+  align-content: start;
+}
+.studio .districts > button:nth-child(2) {
+  border-color: #97cbff;
+}
+.studio .districts > button:nth-child(3) {
+  border-color: #c1a0f6;
+}
+.studio .districts > button:nth-child(4) {
+  border-color: #f395b2;
+}
+.districts button span {
+  font-size: 13px;
+  color: #d7ccdf;
+}
+.districts strong {
+  font-size: 18px;
+}
+.priceLine {
+  justify-content: start;
+  background: #37314f;
+  border-radius: 10px;
+  padding: 9px 14px;
+}
+.priceLine span {
+  margin-left: auto;
+}
+.priceLine button {
+  min-width: 72px;
+}
+.seasonLine {
+  border-top: 1px solid #ffffff24;
+  padding-top: 10px;
+  color: #cfc2df;
+}
+.seasonLine b {
+  color: #9bf1d8;
+}
+.studio header div:last-child {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+}
+.studio header button + button {
+  margin-left: 0;
+}
+@media (max-width: 690px) {
+  .districts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .shopName {
+    font-size: 10px;
+    white-space: normal;
+    padding: 5px;
+    width: 32%;
+  }
+  .shopName b {
+    font-size: 13px;
+  }
+  .crowdTitle {
+    font-size: 10px;
+    padding: 6px;
+    top: 22%;
+  }
+  .crowdTitle b {
+    font-size: 16px;
+  }
+  .town .shop {
+    top: 20%;
+    height: 53%;
+    width: 33%;
+    left: 0;
+  }
+  .town .rivalShop {
+    left: auto;
+    right: 0;
+  }
+  .priceLine button {
+    min-width: 42px;
+    padding: 7px;
+  }
+  .priceLine b {
+    flex-basis: 100%;
+  }
+  .priceLine span {
+    margin: 0;
+  }
+  .marketTop {
+    font-size: 13px;
+  }
+  .marketView {
+    gap: 9px;
+  }
+  .studio .districts > button {
+    padding: 9px;
+  }
+  .marketView .districts small {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moveBuyer {
+    animation: none;
+    left: var(--x) !important;
+    top: var(--y) !important;
+  }
+}
+
+.studio .districts > button[aria-pressed="true"] {
+  background: #36495a;
+  color: #fff5dc;
+  outline: 2px solid #9ff4dc;
+}
+.studio .districts > button:hover {
+  background: #383452;
+}
+.focusLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: #dbd1ee;
+  font-size: 13px;
+}
+.focusLine button {
+  padding: 5px 8px;
+}
