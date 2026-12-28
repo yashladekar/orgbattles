@@ -18,6 +18,16 @@ Each round represents a shared software budget across product categories. Buyers
 
 For local network play, open **Guild match** and join opposing guilds as leads. Each guild launches a product through **Guild product workshop**. Open **Guild marketplace** and lock a price. Opponents see only readiness until both offers arrive. A locked offer freezes product edits and can be withdrawn before settlement. The server settles both sides in one action, pays sales into each guild's own cash balance, charges one month of upkeep and advances each product's clock. No timer or background charges apply. Regular workshop months earn money without adding market points. Seasonal market results are separate from the client delivery comparison.
 
+## Foundry · local development sandbox
+
+Run `node scripts/foundry.mjs` after installing project dependencies. Open `build/OrgBattle-Foundry.html` locally. This standalone build uses no network, account or career funds.
+
+- Start with **Festival tickets**. Follow Dev’s A12 request in Customer trace, inspect the duplicate write, then drag **Seat lock** onto the + between Identity and Database. A valid rejection counts as a pass. The wave result and detected capabilities describe the whole test. The trace and ledger show the selected tick.
+- Select a component to inspect, fail, repair or remove it. Change Normal to Rush to send eight requests. In the festival rush, Asha retries after a lost reply. Put Receipt after Identity and before Seat lock. Queue spreads arrivals across ticks. A Worker accepts queued jobs in the background so the customer can leave without cancelling the work.
+- Choose **Blank**, select a part and place it on the grid. Connect a round output to the destination by dragging or tapping each end. Balancer supports two outgoing paths. Other connections replace their previous destination. Select a + without a picked part to disconnect. Loops are rejected. The board supports up to 20 installed parts and 30 undo steps.
+- To reuse a chain, select its first part, choose **Package**, then select its last part and name it. Gateway, Balancer and Response are boundaries. Open Library and insert the package like a part. Each copy expands into editable modules with its own costs. The last 12 packages use browser storage when available. Drafts survive scenario changes in the current tab only.
+- Team messages, Shop search and File delivery have different acceptance tests. Detection recognizes modeled capabilities when their operations run. This is a deterministic teaching model. Customer patience, retries, capacity, authorization, payments and encryption are simulated. Build and upkeep figures are estimates, independent of guild accounts.
+
 ## Local matchmaking preview
 
 After installing the project dependencies, run `node scripts/match-dev.mjs` and open `build/OrgBattle-Match-Dev.html` in a browser. The preview uses a single local queue and three switchable seats. It makes no network requests. Reloading or resetting clears the session.

@@ -135,3 +135,9 @@
 
 - A development-only HTML build exercises the queue, three local seats, the booking workflow, lead review, delivery and product market. All seats share one in-memory matchmaker in a single browser.
 - The separate development entry point uses existing game components. It does not change the network protocol, enable a server or affect the production build.
+
+## Foundry development sandbox
+
+- Added a separate offline graph editor and deterministic event simulator in `scripts/foundry/`. The runtime game, online protocol and career save schema are unchanged.
+- Twenty component types support four client fixtures, drag and tap wiring, status traces, injected outages, traffic spikes, retries, build and upkeep estimates, and reusable linear packages.
+- Checked all four repair paths in Chromium and tested graph traversal, overload, inventory ranking, reusable components, queue handling and restoration. The engine recognizes a bounded set of simulated operations. It does not generate production software or charge real accounts.

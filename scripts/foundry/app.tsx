@@ -1,0 +1,932 @@
+import {
+  useMemo,
+  useState,
+  useEffect,
+  useRef,
+  type PointerEvent,
+  type CSSProperties,
+} from "react";
+import { createRoot } from "react-dom/client";
+import {
+  catalog,
+  simulate,
+  cost,
+  briefs,
+  starterKinds,
+  chain,
+  link,
+  insert,
+  layout,
+  remove,
+  type Graph,
+  type Kind,
+  type Part,
+} from "./engine";
+import "./style.css";
+const items = Object.keys(catalog) as Kind[];
+const paths = [
+  "M3 12H21M15 6L21 12L15 18M3 6V18",
+  "M12 12A4 4 0 1 0 12 4A4 4 0 0 0 12 12M4 21Q4 14 12 14T20 21",
+  "M12 2L21 6V12Q20 19 12 22Q4 19 3 12V6ZM8 12L11 15L16 9",
+  "M5 10H19V21H5ZM8 10V7A4 4 0 0 1 16 7V10M12 14V17",
+  "M3 6A9 3 0 1 1 21 6A9 3 0 1 1 3 6V18A9 3 0 0 0 21 18V6M3 12Q12 18 21 12",
+  "M5 3H19V21L15 18L12 21L9 18L5 21ZM9 8H15M9 12H14",
+  "M3 6H21M3 18H21M4 9V15M9 9V15M14 9V15M19 9V15",
+  "M5 5H19V19H5ZM9 9H15V15H9ZM9 2V5M15 2V5M9 19V22M15 19V22M2 9H5M19 9H22M2 15H5M19 15H22",
+  "M12 4A9 9 0 1 1 11.9 4M12 8V13L16 15M10 1H14",
+  "M4 17H20L18 13V10A6 6 0 0 0 6 10V13ZM10 20Q12 23 14 20",
+  "M13 2L4 14H11L10 22L20 9H13Z",
+  "M10 3A7 7 0 1 1 9.9 3M15 15L21 21",
+  "M4 20V14H8V20ZM10 20V9H14V20ZM16 20V4H20V20Z",
+  "M2 5H22V19H2ZM2 10H22M6 15H10",
+  "M3 6H10L12 9H21V20H3ZM3 12H21",
+  "M3 12L8 6L13 12L8 18ZM13 12H22M18 12V16M21 12V15",
+  "M2 5H14M8 2V5M4 8Q6 14 12 16M12 5Q11 12 3 16M12 21L17 10L22 21M14 17H20",
+  "M3 3V21H22M6 16L11 10L15 13L21 5M17 5H21V9",
+  "M3 12H8L14 5H21M8 12L14 19H21M18 2L21 5L18 8M18 16L21 19L18 22",
+  "M3 5H21V18H12L6 22V18H3ZM8 11L11 14L16 8",
+];
+const colors = [
+  "#50e1c2",
+  "#8ebfff",
+  "#c5a0ff",
+  "#ffbc70",
+  "#8ebfff",
+  "#ffbc70",
+  "#6bdfdf",
+  "#6bdfdf",
+  "#ffbc70",
+  "#f7ae8b",
+  "#f8d475",
+  "#90baff",
+  "#c5a0ff",
+  "#60deb7",
+  "#90baff",
+  "#c5a0ff",
+  "#f7ae8b",
+  "#6bdfdf",
+  "#6bdfdf",
+  "#50e1c2",
+];
+const tone = (k: Kind) => colors[items.indexOf(k)];
+function Icon({ k }: { k: Kind }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={paths[items.indexOf(k)]} />
+    </svg>
+  );
+}
+function Machine({ k }: { k: Kind }) {
+  return (
+    <svg className="machine" viewBox="0 0 100 74" aria-hidden="true">
+      <path d="M4 50L50 28L96 50L50 73Z" fill="#050d19" />
+      <path
+        d="M7 39L50 60L93 39V48L50 69L7 48Z"
+        fill="#182e47"
+        stroke="currentColor"
+        strokeWidth="1.4"
+      />
+      <path d="M7 39L50 18L93 39L50 60Z" fill="#273f58" />
+      <path d="M17 21L50 37L83 21V42L50 58L17 42Z" fill="currentColor" />
+      <path d="M17 21L50 37V58L17 42Z" fill="#09192e" opacity=".4" />
+      <path d="M50 37L83 21V42L50 58Z" fill="#09192e" opacity=".76" />
+      <path
+        d="M17 21L50 5L83 21L50 37Z"
+        fill="#152740"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+      <g transform="translate(35 21) scale(1.25 .64) translate(0 -12)">
+        <Icon k={k} />
+      </g>
+      <path
+        d="M23 31L42 40M23 36L42 45"
+        stroke="#12213a"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      <path
+        d="M58 45L62 43M67 41L71 39M75 37L78 35"
+        stroke="currentColor"
+        strokeWidth="3"
+      />
+    </svg>
+  );
+}
+type Pack = { name: string; keys: Kind[] };
+const storage = "org.demo.foundry.1";
+function restore() {
+  try {
+    const list = JSON.parse(localStorage.getItem(storage) || "[]");
+    if (Array.isArray(list))
+      return list
+        .filter(
+          (p) =>
+            p &&
+            typeof p.name === "string" &&
+            Array.isArray(p.keys) &&
+            p.keys.length &&
+            p.keys.length <= 20 &&
+            p.keys.every((k: Kind) => items.includes(k)),
+        )
+        .slice(0, 12) as Pack[];
+  } catch {}
+  return [];
+}
+const buyers = [
+  "#ffd284",
+  "#fd9297",
+  "#9acbff",
+  "#c7a0ff",
+  "#47e4bf",
+  "#ffb977",
+  "#e8a6dc",
+  "#71d1ff",
+];
+type Drag = {
+  boardPoint?: { x: number; y: number };
+  x: number;
+  y: number;
+  startX: number;
+  startY: number;
+  moving: boolean;
+  node?: number;
+  wire?: number;
+  keys?: Kind[];
+};
+function App() {
+  const drafts = useRef<Record<number, Graph>>({});
+  const [trace, follow] = useState<number | null>(null);
+  const [fit, adjust] = useState(true);
+  const [job, choose] = useState(0),
+    [g, set] = useState(() => layout(starterKinds[0])),
+    [history, remember] = useState<Graph[]>([]);
+  const [rush, stress] = useState(false),
+    [paused, pause] = useState(false),
+    [tick, seek] = useState(0);
+  const [picked, pick] = useState<Kind[]>([]),
+    [selected, focus] = useState<number | null>(null),
+    [source, start] = useState<number | null>(null);
+  const [message, say] = useState(""),
+    [drag, draw] = useState<Drag | null>(null),
+    [from, pack] = useState<number | null>(null);
+  const [library, save] = useState(restore),
+    [tab, section] = useState(false),
+    [query, search] = useState("");
+  const [hint, help] = useState(false),
+    [circuit, mark] = useState<[number, number] | null>(null);
+  const board = useRef<HTMLDivElement>(null),
+    pointer = useRef<Drag | null>(null),
+    skip = useRef(false);
+  const frames = useMemo(() => simulate(g, job, rush), [g, job, rush]);
+  const t = Math.min(frames.length - 1, tick),
+    frame = frames[t],
+    end = frames[frames.length - 1],
+    price = cost(g);
+  const get = (id: number) => g.nodes.find((n) => n.id === id)!;
+  const active = selected === null ? undefined : get(selected);
+  useEffect(() => {
+    if (paused || drag || frames.length === 1) return;
+    const id = setTimeout(
+      () => seek(t === frames.length - 1 ? 0 : t + 1),
+      t === frames.length - 1 ? 3600 : 1000,
+    );
+    return () => clearTimeout(id);
+  }, [frames, paused, t, drag]);
+  function clear() {
+    follow(null);
+    pick([]);
+    focus(null);
+    start(null);
+    pack(null);
+    say("");
+    mark(null);
+  }
+  function reset() {
+    clear();
+    seek(0);
+    pause(false);
+  }
+  function change(next: Graph) {
+    remember([...history.slice(-29), g]);
+    set(next);
+    reset();
+  }
+  function safe(fn: () => void) {
+    try {
+      fn();
+    } catch (e) {
+      say((e as Error).message);
+    }
+  }
+  function apply(keys: Kind[], x: number, y: number, edge?: [number, number]) {
+    safe(() => change(insert(g, keys, x, y, edge)));
+  }
+  function selectNode(id: number) {
+    if (from !== null) {
+      safe(() => {
+        const keys = chain(g, from, id);
+        const name = window
+          .prompt(
+            "Name this reusable component",
+            keys.map((k) => catalog[k][0]).join(" + "),
+          )
+          ?.trim()
+          .slice(0, 48);
+        if (!name) return;
+        const next = [
+          { name, keys },
+          ...library.filter((p) => p.name !== name),
+        ].slice(0, 12);
+        save(next);
+        clear();
+        section(true);
+        say(name + " saved. Insert it on any wire.");
+        try {
+          localStorage.setItem(storage, JSON.stringify(next));
+        } catch {
+          say("Library is available until this tab closes.");
+        }
+      });
+      return;
+    }
+    if (source !== null) {
+      safe(() => change(link(g, source, id)));
+      return;
+    }
+    clear();
+    focus(id);
+  }
+  function midpoint(edge: [number, number]) {
+    const a = get(edge[0]),
+      b = get(edge[1]);
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+  function coords(x: number, y: number) {
+    const rect = board.current!.getBoundingClientRect();
+    return {
+      x: ((x - rect.left) * 900) / rect.width,
+      y: ((y - rect.top) * 460) / rect.height,
+    };
+  }
+  function bind(data: Partial<Drag>, tap: () => void) {
+    return {
+      onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
+        if (e.button !== 0 || !e.isPrimary) return;
+        skip.current = false;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        pointer.current = {
+          x: e.clientX,
+          y: e.clientY,
+          startX: e.clientX,
+          startY: e.clientY,
+          moving: false,
+          ...data,
+        };
+      },
+      onPointerMove: (e: PointerEvent<HTMLButtonElement>) => {
+        const d = pointer.current;
+        if (
+          !d ||
+          (!d.moving &&
+            Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 6)
+        )
+          return;
+        pointer.current = {
+          ...d,
+          x: e.clientX,
+          y: e.clientY,
+          boardPoint: coords(e.clientX, e.clientY),
+          moving: true,
+        };
+        draw(pointer.current);
+      },
+      onPointerCancel: () => {
+        pointer.current = null;
+        draw(null);
+      },
+      onPointerUp: (e: PointerEvent<HTMLButtonElement>) => {
+        const d = pointer.current;
+        pointer.current = null;
+        draw(null);
+        if (!d?.moving) return;
+        skip.current = true;
+        const { x, y } = coords(e.clientX, e.clientY);
+        const target = document
+          .elementFromPoint(e.clientX, e.clientY)
+          ?.closest<HTMLElement>("[data-id],[data-gap]")?.dataset;
+        if (d.wire) {
+          if (target?.id) safe(() => change(link(g, d.wire!, +target.id!)));
+          else say("Drop the cable on a destination module.");
+          return;
+        }
+        if (x < 0 || x > 900 || y < 0 || y > 460) return;
+        if (d.keys)
+          apply(d.keys, x, y, target?.gap ? g.edges[+target.gap] : undefined);
+        if (d.node) {
+          const pos = {
+            x: Math.max(70, Math.min(830, x)),
+            y: Math.max(63, Math.min(396, y)),
+          };
+          if (
+            g.nodes.some(
+              (n) =>
+                n.id !== d.node &&
+                Math.abs(n.x - pos.x) < 130 &&
+                Math.abs(n.y - pos.y) < 99,
+            )
+          ) {
+            say("That space is occupied.");
+            return;
+          }
+          change({
+            ...g,
+            nodes: g.nodes.map((n) => (n.id === d.node ? { ...n, ...pos } : n)),
+          });
+        }
+      },
+      onClick: () => {
+        if (!skip.current) tap();
+        skip.current = false;
+      },
+    };
+  }
+  function tool(keys: Kind[]) {
+    clear();
+    pick(keys);
+    say(
+      (keys.length === 1
+        ? catalog[keys[0]][3] + " $" + catalog[keys[0]][2] + "/mo. "
+        : "") + "Tap a gold + to insert, or tap the grid to place.",
+    );
+  }
+  const guide =
+    message ||
+    (from !== null
+      ? "Select the last component to package, or the same one to save it alone."
+      : source !== null
+        ? "Choose an input to complete this connection."
+        : active
+          ? catalog[active.k][3]
+          : picked.length
+            ? catalog[picked[0]][3]
+            : "Drag a component onto + or the grid. Connect from the round output to another block.");
+  const pass = end.passed === end.customers.length;
+  const ghost = drag?.boardPoint;
+  const point = (n: Part) => (drag?.node === n.id && ghost ? ghost : n);
+  return (
+    <main>
+      <header>
+        <div className="brand">
+          <span className="logo">◈</span>OrgBattle <em>/</em>
+          <span>Foundry</span>
+        </div>
+        <div className="numbers">
+          <div>
+            <small>Build cost</small>
+            <b>${price.build}</b>
+          </div>
+          <div>
+            <small>Upkeep</small>
+            <b>${price.care} / mo</b>
+          </div>
+          <div>
+            <small>Wave result</small>
+            <b className={pass ? "mint" : "amber"}>
+              {end.passed}/{end.customers.length} passed
+            </b>
+          </div>
+        </div>
+      </header>
+      <div className="brief">
+        <div>
+          <small>CLIENT BRIEF　 /　 0{job + 1}</small>
+          <h1>{briefs[job][0]}</h1>
+          <p>{hint ? briefs[job][2] : briefs[job][1]}</p>
+        </div>
+        <div className="actions">
+          <button onClick={() => help(!hint)}>{hint ? "Brief" : "Hint"}</button>
+          <select
+            aria-label="Scenario"
+            value={job}
+            onChange={(e) => {
+              const i = +e.target.value;
+              drafts.current[job] = g;
+              choose(i);
+              set(drafts.current[i] ?? layout(starterKinds[i]));
+              remember([]);
+              reset();
+              help(false);
+              stress(false);
+            }}
+          >
+            {briefs.map((b, i) => (
+              <option key={i} value={i}>
+                {b[0]}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="workspace">
+        <aside>
+          <div className="tabs">
+            <button aria-pressed={!tab} onClick={() => section(false)}>
+              Parts · 20
+            </button>
+            <button aria-pressed={tab} onClick={() => section(true)}>
+              Library · {library.length}
+            </button>
+          </div>
+          {!tab && (
+            <input
+              placeholder="Search components"
+              aria-label="Search components"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+          )}
+          <div className="shelf">
+            {!tab ? (
+              items
+                .filter((k) =>
+                  catalog[k][0].toLowerCase().includes(query.toLowerCase()),
+                )
+                .map((k) => (
+                  <button
+                    className="part"
+                    key={k}
+                    title={catalog[k][3] + " $" + catalog[k][2] + "/mo"}
+                    aria-pressed={picked.length === 1 && picked[0] === k}
+                    {...bind({ keys: [k] }, () => tool([k]))}
+                  >
+                    <i style={{ color: tone(k) }}>
+                      <Icon k={k} />
+                    </i>
+                    <span>{catalog[k][0]}</span>
+                    <em>${catalog[k][1]}</em>
+                  </button>
+                ))
+            ) : library.length ? (
+              library.map((p) => (
+                <button
+                  className="kit"
+                  key={p.name}
+                  {...bind({ keys: p.keys }, () => tool(p.keys))}
+                >
+                  {p.name}
+                  <small>
+                    {p.keys.length} parts · $
+                    {p.keys.reduce((n, k) => n + catalog[k][1], 0)}
+                  </small>
+                </button>
+              ))
+            ) : (
+              <p>
+                Select a connected component on the board, choose Package, then
+                tap its last step. Your reusable designs appear here.
+              </p>
+            )}
+          </div>
+          <footer>
+            {tab ? "Keeps the last 12 designs" : "Hover for rules and upkeep"}
+          </footer>
+        </aside>
+        <article>
+          <div className="bar">
+            <small className={paused ? "amber" : ""}>
+              ● {paused ? "PAUSED" : "SIMULATING"}
+            </small>
+            <button
+              aria-pressed={rush}
+              onClick={() => {
+                stress(!rush);
+                reset();
+              }}
+            >
+              {rush ? "Rush ×8" : "Normal ×4"}
+            </button>
+            <div className="spacer" />
+            <button className="fitControl" onClick={() => adjust(!fit)}>
+              {fit ? "Zoom" : "Fit"}
+            </button>
+            <button
+              disabled={!history.length}
+              onClick={() => {
+                set(history.at(-1)!);
+                remember(history.slice(0, -1));
+                reset();
+              }}
+            >
+              ↶ Undo
+            </button>
+            <button onClick={() => change(layout(starterKinds[job]))}>
+              Starter
+            </button>
+            <button onClick={() => change({ nodes: [], edges: [] })}>
+              Blank
+            </button>
+          </div>
+          <div className="scroll">
+            <div
+              className={"board " + (fit ? "fit" : "")}
+              ref={board}
+              onClick={(e) => {
+                if (e.currentTarget !== e.target) return;
+                if (picked.length) {
+                  const p = coords(e.clientX, e.clientY);
+                  apply(picked, p.x, p.y);
+                } else clear();
+              }}
+            >
+              <svg className="wires" viewBox="0 0 900 460" aria-hidden="true">
+                <defs>
+                  <marker
+                    id="arrow"
+                    markerWidth="6"
+                    markerHeight="6"
+                    refX="4"
+                    refY="3"
+                    orient="auto"
+                  >
+                    <path d="M0 0L6 3L0 6Z" fill="#6be1c4" />
+                  </marker>
+                </defs>
+                {g.edges.map(([a, b], i) => {
+                  const u = point(get(a)),
+                    v = point(get(b)),
+                    angle = Math.atan2(v.y - u.y, v.x - u.x);
+                  const path =
+                    "M" +
+                    u.x +
+                    " " +
+                    u.y +
+                    "L" +
+                    (v.x - Math.cos(angle) * 70) +
+                    " " +
+                    (v.y - Math.sin(angle) * 70);
+                  return (
+                    <g key={i}>
+                      <path d={path} stroke="#08121f" strokeWidth="11" />
+                      <path
+                        d={path}
+                        stroke={
+                          get(a).off || get(b).off ? "#fc7c78" : "#54baac"
+                        }
+                        strokeWidth="3"
+                        strokeDasharray="7 5"
+                        markerEnd="url(#arrow)"
+                      />
+                    </g>
+                  );
+                })}
+                {drag?.wire && ghost && (
+                  <line
+                    x1={get(drag.wire).x}
+                    y1={get(drag.wire).y}
+                    x2={ghost.x}
+                    y2={ghost.y}
+                    stroke="#ffce71"
+                    strokeWidth="3"
+                  />
+                )}
+                {frame.events.map((e) => {
+                  if (
+                    (trace !== null && trace !== e.id) ||
+                    e.from < 0 ||
+                    e.at === e.from ||
+                    !get(e.at)
+                  )
+                    return null;
+                  const a = get(e.from),
+                    b = get(e.at);
+                  return (
+                    <circle
+                      key={t + "-" + e.id}
+                      fill={buyers[e.id]}
+                      stroke="#061220"
+                      strokeWidth="2"
+                      r="8"
+                    >
+                      <animateMotion
+                        dur=".8s"
+                        begin="indefinite"
+                        ref={(el) => {
+                          if (
+                            el &&
+                            typeof (el as unknown as SVGAnimationElement)
+                              .beginElement === "function"
+                          )
+                            (
+                              el as unknown as SVGAnimationElement
+                            ).beginElement();
+                        }}
+                        fill="freeze"
+                        path={
+                          "M" +
+                          a.x +
+                          " " +
+                          (a.y + e.id * 5) +
+                          "L" +
+                          b.x +
+                          " " +
+                          (b.y + e.id * 5)
+                        }
+                      />
+                    </circle>
+                  );
+                })}
+              </svg>
+              {g.edges.map((e, i) => {
+                const { x, y } = midpoint(e);
+                return (
+                  <button
+                    key={i}
+                    data-gap={i}
+                    aria-label={"Insert after " + catalog[get(e[0]).k][0]}
+                    className={
+                      "gap " + (picked.length || drag?.keys ? "gold" : "")
+                    }
+                    style={{ left: x / 9 + "%", top: y / 4.6 + "%" }}
+                    onClick={() => {
+                      if (picked.length) apply(picked, x, y, e);
+                      else {
+                        clear();
+                        mark(e);
+                        say(
+                          "Choose a part, then tap this + again, or disconnect the wire.",
+                        );
+                      }
+                    }}
+                  >
+                    +
+                  </button>
+                );
+              })}
+              {!g.nodes.length && (
+                <div className="empty">
+                  Place a Gateway to start your own flow
+                </div>
+              )}
+              {g.nodes.map((n) => {
+                const p = point(n),
+                  lit = frame.events.some((e) => e.at === n.id),
+                  bad =
+                    n.off || frame.events.some((e) => e.at === n.id && e.bad);
+                return (
+                  <div
+                    key={n.id}
+                    className={
+                      "station " +
+                      (lit ? "lit " : "") +
+                      (bad ? "bad " : "") +
+                      (selected === n.id || from === n.id || source === n.id
+                        ? "chosen"
+                        : "")
+                    }
+                    data-id={n.id}
+                    style={
+                      {
+                        left: p.x / 9 + "%",
+                        top: p.y / 4.6 + "%",
+                        "--accent": tone(n.k),
+                      } as CSSProperties
+                    }
+                  >
+                    <button
+                      data-id={n.id}
+                      className="node"
+                      aria-label={catalog[n.k][0] + " node"}
+                      {...bind({ node: n.id }, () => selectNode(n.id))}
+                    >
+                      <Machine k={n.k} />
+                      <strong>{catalog[n.k][0]}</strong>
+                    </button>
+                    {n.k !== "reply" && (
+                      <button
+                        className="port"
+                        data-id={n.id}
+                        aria-label={"Connect " + catalog[n.k][0]}
+                        {...bind({ wire: n.id }, () => {
+                          clear();
+                          start(n.id);
+                        })}
+                      />
+                    )}
+                    <span>
+                      {n.off
+                        ? "OFFLINE"
+                        : frame.events
+                            .filter((e) => e.at === n.id)
+                            .map((e) => e.msg)
+                            .at(-1) || ""}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <div className="guide">
+            <span>{guide}</span>
+            {active && (
+              <>
+                <small>
+                  ${catalog[active.k][1]} · ${catalog[active.k][2]}/mo
+                </small>
+                <button
+                  onClick={() =>
+                    change({
+                      ...g,
+                      nodes: g.nodes.map((n) =>
+                        n === active ? { ...n, off: !n.off } : n,
+                      ),
+                    })
+                  }
+                >
+                  {active.off ? "Repair" : "Fail"}
+                </button>
+                {!["api", "split", "reply"].includes(active.k) && (
+                  <button
+                    onClick={() => {
+                      pack(active.id);
+                      say("");
+                    }}
+                  >
+                    Package
+                  </button>
+                )}
+                <button
+                  onClick={() => safe(() => change(remove(g, active.id)))}
+                >
+                  Remove
+                </button>
+              </>
+            )}
+            {circuit && (
+              <button
+                onClick={() =>
+                  change({ ...g, edges: g.edges.filter((e) => e !== circuit) })
+                }
+              >
+                Disconnect
+              </button>
+            )}
+            {(message || source !== null || from !== null) && (
+              <button onClick={clear}>Cancel</button>
+            )}
+          </div>
+          <div className="bar">
+            <button
+              className="play"
+              onClick={() => {
+                clear();
+                pause(!paused);
+              }}
+            >
+              {paused ? "▶ Play" : "Ⅱ Pause"}
+            </button>
+            <button
+              onClick={() => {
+                reset();
+              }}
+            >
+              ↻
+            </button>
+            <button
+              onClick={() => {
+                pause(true);
+                seek((t + 1) % frames.length);
+              }}
+            >
+              Step
+            </button>
+            <input
+              aria-label="Timeline"
+              type="range"
+              min={0}
+              max={frames.length - 1}
+              value={t}
+              onChange={(e) => {
+                seek(+e.target.value);
+                pause(true);
+              }}
+            />
+            <small>
+              Tick {t + 1}/{frames.length}
+            </small>
+          </div>
+        </article>
+      </div>
+      <div className="report">
+        <section>
+          <small>
+            CUSTOMER TRACE　/　{frame.passed} OK · {frame.errors} FAILED
+          </small>
+          <div className="people">
+            {frame.customers.map((c, i) => (
+              <button
+                key={i}
+                onClick={() => {
+                  clear();
+                  pause(true);
+                  follow(trace === i ? null : i);
+                  focus(c.at < 1 ? null : c.at);
+                  say(c.name + " · " + c.result);
+                }}
+              >
+                <i style={{ background: buyers[i] }} />
+                {c.name} · {c.key}
+                <em>{c.result}</em>
+              </button>
+            ))}
+          </div>
+          {trace !== null && (
+            <div className="eventList">
+              <small>
+                {frame.customers[trace].name} · select an event to inspect
+              </small>
+              <div className="chips">
+                {frames.map((step, j) => {
+                  const e = step.events.find((v) => v.id === trace);
+                  return e ? (
+                    <button
+                      key={j}
+                      aria-pressed={j === t}
+                      onClick={() => {
+                        pause(true);
+                        seek(j);
+                        focus(e.at < 1 ? null : e.at);
+                        say(frame.customers[trace].name + " · " + e.msg);
+                      }}
+                    >
+                      {j + 1} · {e.msg}
+                    </button>
+                  ) : null;
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+        <section>
+          <small>DISCOVERED　/　{end.skills.length}</small>
+          <div className="chips">
+            {end.skills.length
+              ? end.skills.map((v) => <b key={v}>{v}</b>)
+              : "No capabilities yet"}
+          </div>
+          <p>
+            {frame.writes.length} writes · {frame.alerts} alerts · {frame.hits}{" "}
+            cache hits · {frame.sales} charges · {frame.visits} visits
+          </p>
+          {job === 0 && (
+            <div className="ledger">
+              {frame.writes.map((v, i) => (
+                <span
+                  className={
+                    frame.writes.filter((x) => x === v).length > 1
+                      ? "conflict"
+                      : ""
+                  }
+                  key={i}
+                >
+                  {v}
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="statusLine">
+            {pass
+              ? "All cases passed. Try rush traffic or disconnect a service."
+              : (end.customers.find((c) =>
+                  [
+                    "Double booking",
+                    "Unsafe delivery",
+                    "Overloaded",
+                    "Open output",
+                    "Timed out",
+                  ].includes(c.result),
+                )?.result ??
+                end.events.find((e) => e.bad)?.msg ??
+                "Inspect failed requests.")}
+          </div>
+        </section>
+      </div>
+      {drag?.keys && (
+        <div className="ghost" style={{ left: drag.x, top: drag.y }}>
+          {catalog[drag.keys[0]][0]}
+        </div>
+      )}
+    </main>
+  );
+}
+createRoot(document.getElementById("app")!).render(<App />);
