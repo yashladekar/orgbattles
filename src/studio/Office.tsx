@@ -118,9 +118,11 @@ function Desk({
   i,
   plan,
   completed,
+  slots,
 }: {
+  slots: number;
   i: number;
-  plan: Plan;
+  plan: Pick<Plan, "apps" | "cache" | "hire">;
   completed: number;
 }) {
   const [x, y] = sites[i];
@@ -155,10 +157,10 @@ function Desk({
           <Box y={-28} w={74} h={8} />
           {i === 6 ? (
             <>
-              {[0, 1, 2].map((j) => (
+              {Array.from({ length: slots }, (_, j) => (
                 <g
                   key={j}
-                  transform={`translate(${(j - 1) * 27} ${-35 + Math.abs(j - 1) * 2})`}
+                  transform={`translate(${(j - (slots - 1) / 2) * 27} ${-35 + Math.abs(j - 1) * 2})`}
                 >
                   <Box w={13} h={9} top="#794346" />
                   <path
@@ -222,18 +224,33 @@ function Desk({
     </g>
   );
 }
+function approach(i: number) {
+  const [x, y] = sites[i];
+  return [x + (x > 550 ? -80 : 80), y + 19];
+}
 export function Office({
   plan,
   open,
   next,
+  foundry = false,
+  labels = desks,
+  initialDesk = -1,
+  incident = false,
   completed,
 }: {
-  plan: Plan;
+  plan: Pick<Plan, "apps" | "cache" | "hire">;
   open: (i: number) => void;
   next: number;
+  foundry?: boolean;
+  labels?: string[];
+  initialDesk?: number;
+  incident?: boolean;
   completed: number;
 }) {
-  const [at, move] = useState([550, 413]);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [at, move] = useState(() =>
+    initialDesk < 0 ? [550, 413] : approach(initialDesk),
+  );
   const [focus, aim] = useState(-1);
   const [active, set] = useState(-1);
   useEffect(() => {
@@ -255,6 +272,10 @@ export function Office({
         w: [0, -1],
         s: [0, 1],
       };
+      if (e.key === "e" || Object.hasOwn(dir, e.key)) {
+        if (timer.current) clearTimeout(timer.current);
+        set(-1);
+      }
       if (e.key === "e") {
         e.preventDefault();
         open(focus < 0 ? next : focus);
@@ -264,7 +285,7 @@ export function Office({
       e.preventDefault();
       if (e.repeat) return;
       const [dx, dy] = dir[e.key];
-      const origin = focus < 0 ? [550, 370] : sites[focus];
+      const origin = focus < 0 ? at : sites[focus];
       const choices = sites
         .map(([x, y], i) => {
           const u = x - origin[0],
@@ -280,15 +301,13 @@ export function Office({
         .sort((a, b) => a.weight - b.weight);
       const i = choices[0]?.i;
       if (i !== undefined) {
-        const [x, y] = sites[i];
-        move([x + (x > 550 ? -80 : 80), y + 19]);
+        move(approach(i));
         aim(i);
       }
     }
     window.addEventListener("keydown", navigate);
     return () => window.removeEventListener("keydown", navigate);
-  }, [focus, open, next]);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  }, [focus, open, next, at]);
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
@@ -299,8 +318,7 @@ export function Office({
     if (timer.current) clearTimeout(timer.current);
     aim(i);
     set(i);
-    const [x, y] = sites[i];
-    move([x + (x > 550 ? -80 : 80), y + 19]);
+    move(approach(i));
     timer.current = setTimeout(() => {
       set(-1);
       open(i);
@@ -308,7 +326,25 @@ export function Office({
   }
   return (
     <div className="office">
-      <svg viewBox="0 0 1100 670" aria-hidden="true">
+      <svg
+        viewBox="0 0 1100 670"
+        aria-hidden="true"
+        onClick={
+          foundry
+            ? (e) => {
+                const box = e.currentTarget.getBoundingClientRect();
+                const x = ((e.clientX - box.left) * 1100) / box.width,
+                  y = ((e.clientY - box.top) * 670) / box.height;
+                if (Math.abs(x - 550) / 476 + Math.abs(y - 385) / 210 > 1)
+                  return;
+                if (timer.current) clearTimeout(timer.current);
+                set(-1);
+                aim(-1);
+                move([x, y]);
+              }
+            : undefined
+        }
+      >
         <defs>
           <linearGradient id="sky" x2="0" y2="1">
             <stop stopColor="#594989" />
@@ -453,14 +489,47 @@ export function Office({
           strokeWidth="4"
           fill="none"
         />
+        {foundry && (
+          <>
+            <path
+              d="M238 363L432 276L540 324L686 259L884 347L675 440L728 464"
+              stroke="#fff5c9"
+              strokeWidth="8"
+              fill="none"
+            />
+            <path
+              className="packets"
+              d="M238 363L432 276L540 324L686 259L884 347L675 440L728 464"
+              stroke={incident ? "#c03d32" : "#127965"}
+              strokeWidth="6"
+              strokeDasharray="1 20"
+              strokeLinecap="round"
+              fill="none"
+            />
+            <Worker x={286} y={455} shirt="#59baa6" />
+            <Worker x={803} y={464} shirt="#ef7450" />
+          </>
+        )}
         <Plant x={550} y={179} />
         <Plant x={124} y={363} />
         <Plant x={964} y={355} />
         <Plant x={485} y={541} />
         <Plant x={627} y={536} />
         {desks.map((_, i) => (
-          <Desk key={i} i={i} plan={plan} completed={completed} />
+          <Desk
+            slots={foundry ? 4 : 3}
+            key={i}
+            i={i}
+            plan={plan}
+            completed={completed}
+          />
         ))}
+        {incident && (
+          <g transform="translate(912 307)">
+            <circle r="17" fill="#bd342d" />
+            <path stroke="white" strokeWidth="5" d="M0 -10v12m0 3v5" />
+          </g>
+        )}
         {plan.hire !== "solo" && (
           <Worker
             x={plan.hire === "qa" ? 753 : 799}
@@ -470,13 +539,14 @@ export function Office({
         )}
         <Worker x={at[0]} y={at[1]} player shirt="#ffd454" />
       </svg>
-      {desks.map((label, i) => (
+      {labels.map((label, i) => (
         <button
           key={label}
           style={{
             left: sites[i][0] / 11 + "%",
             top: (sites[i][1] - 113) / 6.7 + "%",
           }}
+          aria-label={label}
           onClick={() => visit(i)}
           className={`desk ${i === focus ? "aim" : ""} ${i === next ? "target" : ""} ${i === active ? "walking" : ""}`}
         >

@@ -22,7 +22,18 @@ import {
   type Kind,
   type Part,
 } from "./engine";
+import { Office } from "../../src/studio/Office";
 import "./style.css";
+import "./office.css";
+const stations = [
+  "Clients",
+  "Build",
+  "Test lab",
+  "Servers",
+  "Library",
+  "Delivery",
+  "Portfolio",
+];
 const items = Object.keys(catalog) as Kind[];
 const paths = [
   "M3 12H21M15 6L21 12L15 18M3 6V18",
@@ -382,13 +393,332 @@ function App() {
             ? catalog[picked[0]][3]
             : "Drag a component onto + or the grid. Connect from the round output to another block.");
   const pass = end.passed === end.customers.length;
+  const [desk, visit] = useState(-1);
+  const [last, stand] = useState(-1);
+  const [shipped, deliver] = useState<Record<number, Graph>>({});
+  const panel = useRef<HTMLDialogElement>(null);
+  const working = desk === 1 || desk === 4;
+  const offline = g.nodes.some((n) => n.off);
+  const released = pass && shipped[job] === g;
+  const next = offline ? 3 : !pass ? 1 : released ? 0 : 5;
+  function open(i: number) {
+    clear();
+    section(i === 4);
+    search("");
+    stand(i);
+    visit(i);
+    if (i === 2) {
+      seek(0);
+      pause(false);
+    }
+  }
+  function switchJob(i: number) {
+    drafts.current[job] = g;
+    choose(i);
+    set(drafts.current[i] ?? layout(starterKinds[i]));
+    remember([]);
+    reset();
+    help(false);
+    stress(false);
+  }
+  useEffect(() => {
+    if (desk >= 0 && !working) panel.current?.showModal();
+    window.scrollTo(0, 0);
+    function back(e: KeyboardEvent) {
+      if (e.key === "Escape" && working) {
+        pointer.current = null;
+        draw(null);
+        skip.current = false;
+        visit(-1);
+      }
+    }
+    window.addEventListener("keydown", back);
+    return () => window.removeEventListener("keydown", back);
+  }, [desk, working]);
+  const score = (
+    <b>
+      {end.passed}/{end.customers.length} passed
+    </b>
+  );
+  const count = Object.keys(shipped).length;
+  if (!working)
+    return (
+      <main className="hq">
+        <div className="hud">
+          <strong>
+            <i>ϟ</i> OrgBattle
+          </strong>
+          <div>
+            <small>Build</small>${price.build}
+          </div>
+          <div>
+            <small>Upkeep</small>${price.care}/mo
+          </div>
+          <div>
+            <small>{rush ? "Rush" : "Normal"} test</small>
+            {score}
+          </div>
+          <button onClick={() => open(6)}>
+            ★ {count} / {briefs.length}
+          </button>
+        </div>
+        <div className="room">
+          <Office
+            plan={{
+              apps: Math.min(
+                3,
+                1 +
+                  g.nodes.filter((n) => n.k === "worker" || n.k === "split")
+                    .length,
+              ),
+              cache: g.nodes.some((n) => n.k === "cache" && !n.off),
+              hire: "qa",
+            }}
+            foundry
+            labels={stations}
+            next={next}
+            open={open}
+            completed={count}
+            initialDesk={last}
+            incident={offline}
+          />
+          <div className="floorTag">01　/　Developer studio</div>
+          <div className="walkHelp">
+            Tap the floor to walk · Select a desk or use WASD + E
+          </div>
+        </div>
+        <div className="dispatch">
+          <div>
+            <small>
+              Project 0{job + 1}　/　
+              {offline
+                ? "Outage"
+                : released
+                  ? "Delivered"
+                  : pass
+                    ? "Ready to ship"
+                    : "In development"}
+            </small>
+            <h1>{briefs[job][0]}</h1>
+            <p>
+              {offline
+                ? "A component is offline. Check the server rack."
+                : released
+                  ? "Your release is in the portfolio. Pick your next client."
+                  : pass
+                    ? "All customers passed this wave. Review the release at Delivery."
+                    : briefs[job][1]}
+            </p>
+          </div>
+          <button className="go" onClick={() => open(next)}>
+            {stations[next]} →
+          </button>
+        </div>
+        {desk >= 0 && (
+          <dialog
+            key={desk}
+            ref={panel}
+            onCancel={() => visit(-1)}
+            aria-label={stations[desk]}
+          >
+            <button
+              className="close"
+              onClick={() => visit(-1)}
+              aria-label="Back to office"
+            >
+              ×
+            </button>
+            <small>Studio　/　{stations[desk]}</small>
+            <h2>
+              {desk === 0
+                ? "Choose a project"
+                : desk === 6
+                  ? "Your releases"
+                  : briefs[job][0]}
+            </h2>
+            {desk === 0 &&
+              briefs.map(([name, goal], i) => (
+                <button
+                  className="row"
+                  key={i}
+                  onClick={() => {
+                    if (i !== job) switchJob(i);
+                    visit(-1);
+                  }}
+                >
+                  <b>
+                    0{i + 1}　{name}{" "}
+                    {i === job ? "· Current" : shipped[i] ? "★" : ""}
+                  </b>
+                  <span>{goal}</span>
+                </button>
+              ))}
+            {desk === 2 && (
+              <>
+                <p>
+                  Tick {t + 1} / {frames.length} · Select a customer to inspect
+                  their request on the board.
+                </p>
+                <progress value={t + 1} max={frames.length} />
+                {frame.customers.map((c, i) => (
+                  <button
+                    key={i}
+                    className="row pair"
+                    onClick={() => {
+                      open(1);
+                      pause(true);
+                      follow(i);
+                      focus(c.at < 1 ? null : c.at);
+                      say(c.name + " · " + c.result);
+                    }}
+                  >
+                    <b>
+                      {c.name} · {c.key}
+                    </b>
+                    <span>{c.result} ↗</span>
+                  </button>
+                ))}
+                <button className="go" onClick={() => pause(!paused)}>
+                  {paused ? "Resume" : "Pause"}
+                </button>
+              </>
+            )}
+            {desk === 3 && (
+              <>
+                <p>
+                  {score} · Switch traffic or take a component offline to test
+                  the design.
+                </p>
+                <button
+                  className="go"
+                  onClick={() => {
+                    stress(!rush);
+                    reset();
+                  }}
+                >
+                  {rush ? "Rush ×8 → Normal ×4" : "Normal ×4 → Rush ×8"}
+                </button>
+                {g.nodes.map((n) => (
+                  <button
+                    key={n.id}
+                    className="row pair"
+                    onClick={() =>
+                      change({
+                        ...g,
+                        nodes: g.nodes.map((x) =>
+                          x === n ? { ...x, off: !x.off } : x,
+                        ),
+                      })
+                    }
+                  >
+                    <b>
+                      {catalog[n.k][0]} #{n.id}
+                    </b>
+                    <span>{n.off ? "Offline · Repair" : "Online · Fail"}</span>
+                  </button>
+                ))}
+              </>
+            )}
+            {desk === 5 && (
+              <>
+                <p>{briefs[job][1]}</p>
+                <div className="proof">
+                  {score} · {rush ? "Rush" : "Normal"} wave
+                  <br />${price.build} build · ${price.care}/month
+                  <br />
+                  {end.skills.join(" · ")}
+                </div>
+                {pass && !offline ? (
+                  <button
+                    className="go"
+                    onClick={() => {
+                      deliver({ ...shipped, [job]: g });
+                      open(6);
+                    }}
+                  >
+                    {released ? "See release" : "Ship to portfolio"} →
+                  </button>
+                ) : (
+                  <button className="go" onClick={() => open(offline ? 3 : 2)}>
+                    {offline ? "Repair at Servers" : "Trace failed requests"} →
+                  </button>
+                )}
+              </>
+            )}
+            {desk === 6 && (
+              <>
+                <p>
+                  {count
+                    ? "Inspect a shipped design. Your draft stays at Build."
+                    : "Pass a test wave and visit Delivery to earn your first trophy."}{" "}
+                  Releases last until you reload.
+                </p>
+                {Object.entries(shipped).map(([id, copy]) => (
+                  <div className="proof" key={id}>
+                    <b>
+                      ★ {briefs[+id][0]} · ${cost(copy).build}
+                    </b>
+                    <svg
+                      viewBox="0 0 900 460"
+                      role="img"
+                      aria-label="Released workflow"
+                    >
+                      {copy.edges.map(([a, b]) => {
+                        const from = copy.nodes.find((n) => n.id === a)!,
+                          to = copy.nodes.find((n) => n.id === b)!;
+                        return (
+                          <line
+                            key={a + "-" + b}
+                            x1={from.x}
+                            y1={from.y}
+                            x2={to.x}
+                            y2={to.y}
+                            stroke="#bc8742"
+                            strokeWidth="6"
+                          />
+                        );
+                      })}
+                      {copy.nodes.map((n) => (
+                        <g key={n.id} transform={`translate(${n.x} ${n.y})`}>
+                          <rect
+                            x="-75"
+                            y="-26"
+                            width="150"
+                            height="52"
+                            rx="12"
+                            fill="#116653"
+                          />
+                          <text
+                            textAnchor="middle"
+                            y="8"
+                            fontSize="25"
+                            fill="#fffbea"
+                          >
+                            {catalog[n.k][0]}
+                          </text>
+                        </g>
+                      ))}
+                    </svg>
+                  </div>
+                ))}
+                <button className="go" onClick={() => open(count ? 0 : 1)}>
+                  {count ? "Client projects" : "Build"} →
+                </button>
+              </>
+            )}
+          </dialog>
+        )}
+      </main>
+    );
   const ghost = drag?.boardPoint;
   const point = (n: Part) => (drag?.node === n.id && ghost ? ghost : n);
   return (
-    <main>
+    <main className="bench">
       <header>
         <div className="brand">
-          <span className="logo">◈</span>OrgBattle <em>/</em>
+          <button className="home" onClick={() => visit(-1)}>
+            ← Office
+          </button>
           <span>Foundry</span>
         </div>
         <div className="numbers">
@@ -419,16 +749,7 @@ function App() {
           <select
             aria-label="Scenario"
             value={job}
-            onChange={(e) => {
-              const i = +e.target.value;
-              drafts.current[job] = g;
-              choose(i);
-              set(drafts.current[i] ?? layout(starterKinds[i]));
-              remember([]);
-              reset();
-              help(false);
-              stress(false);
-            }}
+            onChange={(e) => switchJob(+e.target.value)}
           >
             {briefs.map((b, i) => (
               <option key={i} value={i}>

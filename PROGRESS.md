@@ -1,5 +1,9 @@
 # PROGRESS.md — Game Decision & Loop Log
 
+## Isometric office · Foundry development build
+
+The standalone sandbox reuses the Studio office with seven stations, walking, outage indicators and a trophy for each distinct delivered brief. Drafts, releases and simulated incident changes are session-only. No multiplayer, account, protocol or simulation rules changed.
+
 ## Locked Decisions
 - Renderer / Stack: Next.js (App Router) + React + TypeScript + HTML5 Canvas 2D (PixiJS/Phaser as future upgrade path)
 - First Milestone: "Heat & Rescue" — single server-room screen, survive a 60-second traffic spike
