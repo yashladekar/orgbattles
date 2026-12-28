@@ -130,3 +130,8 @@
 - The caller supplies a private, unique session key for each lead. Repeated searches return the same assignment. Searches expire after 30 seconds without refresh. Matched sessions follow the room's two-minute seat timeout. Cancellation returns an existing assignment if another lead already matched it.
 - Verified 28 Studio tests including seven matchmaking tests covering cancellation, resumption, teammate recruitment, client delivery, sealed pricing and repeated room reuse.
 - This engine is in memory and requires one host. It is not exposed as an HTTP action or a player control yet.
+
+## Local matchmaking preview
+
+- A development-only HTML build exercises the queue, three local seats, the booking workflow, lead review, delivery and product market. All seats share one in-memory matchmaker in a single browser.
+- The separate development entry point uses existing game components. It does not change the network protocol, enable a server or affect the production build.

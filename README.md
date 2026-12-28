@@ -18,6 +18,15 @@ Each round represents a shared software budget across product categories. Buyers
 
 For local network play, open **Guild match** and join opposing guilds as leads. Each guild launches a product through **Guild product workshop**. Open **Guild marketplace** and lock a price. Opponents see only readiness until both offers arrive. A locked offer freezes product edits and can be withdrawn before settlement. The server settles both sides in one action, pays sales into each guild's own cash balance, charges one month of upkeep and advances each product's clock. No timer or background charges apply. Regular workshop months earn money without adding market points. Seasonal market results are separate from the client delivery comparison.
 
+## Local matchmaking preview
+
+After installing the project dependencies, run `node scripts/match-dev.mjs` and open `build/OrgBattle-Match-Dev.html` in a browser. The preview uses a single local queue and three switchable seats. It makes no network requests. Reloading or resetting clears the session.
+
+1. Select Campus festival. Click **Find rival** on either side. Cancel once to check queue removal, then start both sides.
+2. The first side has a Developer. Replace **Look up seat** with **Reserve**, then publish the workflow. Switch to that guild’s lead, sign off and deliver.
+3. Switch to the other lead and publish a working solution. That lead covers empty roles. Sign off and deliver to compare scores.
+4. Launch a product for each lead and lock both prices in Market to test a shared round. Switch between leads to compare the results.
+
 ## Running the game
 
 - Install with `pnpm install --frozen-lockfile`. Run `pnpm dev`, or `pnpm build` then `pnpm start`.
