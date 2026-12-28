@@ -1,4 +1,5 @@
 "use client";
+import { deployment, relocate } from "./layoutModel";
 import { Base } from "./Base";
 import { freshGuild } from "./forecast";
 import type { ReactNode } from "react";
@@ -13,9 +14,7 @@ import type {
 import {
   SHIFT_BLOCKED_REASON,
   applyShiftResult,
-  buildShiftConfig,
   createInitialMeta,
-  repositionBuilding,
   shiftOutcomeFrom,
   startUpgrade,
   tickMeta,
@@ -109,7 +108,7 @@ export function GuildGame({ office }: { office: ReactNode }) {
     const cur = metaRef.current;
     if (!cur) return;
     const ready = tickMeta(cur, Date.now());
-    const config = buildShiftConfig(ready);
+    const config = deployment(ready);
     if (!config) {
       getSound().play("deny");
       setShiftBlocked(true);
@@ -175,7 +174,7 @@ export function GuildGame({ office }: { office: ReactNode }) {
     if (!canvas) return;
 
     const baseMeta = metaRef.current ?? createInitialMeta(Date.now());
-    const config = shiftConfigRef.current ?? buildShiftConfig(baseMeta);
+    const config = shiftConfigRef.current ?? deployment(baseMeta);
     if (!config) return;
     const sound = getSound();
     resultAppliedRef.current = false;
@@ -333,7 +332,7 @@ export function GuildGame({ office }: { office: ReactNode }) {
         }}
         move={(id, x, y) => {
           const cur = metaRef.current;
-          if (cur) commitMeta(repositionBuilding(cur, id, x, y));
+          if (cur) commitMeta(relocate(cur, id, x, y));
         }}
       />
     ) : (

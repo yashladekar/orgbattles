@@ -1,10 +1,7 @@
+import { deployment } from "./layoutModel";
 import { SimulationEngine } from "@/simulation/engine";
 import { TICKS_PER_SEC } from "@/simulation/constants";
-import {
-  buildShiftConfig,
-  createInitialMeta,
-  repositionBuilding,
-} from "@/meta/metaEngine";
+import { createInitialMeta, repositionBuilding } from "@/meta/metaEngine";
 import { getBuildingSpec } from "@/registries/buildings";
 import type { MetaState, BuildingInstance } from "@/types";
 
@@ -19,14 +16,19 @@ export function freshGuild(now: number) {
   return m;
 }
 // Compare identical demand without changing the live guild or awarding shift rewards.
-export function preview(meta: MetaState, upgrade?: BuildingInstance) {
+export function preview(
+  meta: MetaState,
+  upgrade?: BuildingInstance,
+  without?: "cache" | "loadBalancer",
+) {
   const buildings = meta.buildings.map((b) =>
     b.id === upgrade?.id
       ? { ...b, level: Math.min(getBuildingSpec(b.kind).maxLevel, b.level + 1) }
       : b,
   );
-  const config = buildShiftConfig({ ...meta, buildings });
+  const config = deployment({ ...meta, buildings });
   if (!config) return [];
+  if (without) config.preplaced = config.preplaced.filter((k) => k !== without);
   const engine = new SimulationEngine(107, config);
   const frames = [];
   while (

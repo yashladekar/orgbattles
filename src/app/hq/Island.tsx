@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { BuildingInstance as Building } from "@/types";
-import { getBuildingSpec, META_SPEC } from "@/registries/buildings";
+import { campus, network, range } from "./layoutModel";
+import { getBuildingSpec } from "@/registries/buildings";
 const point = (x: number, y: number) => [
   520 + 70 * (x - y - 2),
   295 + 31 * (x + y - 6),
@@ -211,14 +212,25 @@ export function Island({
     id?: number;
     active: boolean;
   } | null>(null);
-  const tiles = Array.from(
-    { length: META_SPEC.grid.cols * META_SPEC.grid.rows },
-    (_, i) => ({ x: i % 9, y: Math.floor(i / 9) }),
-  );
-  const route = ["cache", "loadBalancer", "server"]
-    .flatMap((k) => buildings.filter((b) => b.kind === k))
-    .map((b) => point(b.x, b.y).join(","))
-    .join(" ");
+  const tiles = campus(buildings);
+  const net = network(buildings);
+  const candidate = hover === null ? null : tiles[hover];
+  const preview =
+    candidate && selected
+      ? network(
+          buildings.map((b) =>
+            b.id === selected ? { ...b, ...candidate } : b,
+          ),
+        )
+      : net;
+  function rating(x: number, y: number) {
+    if (!selected || buildings.some((b) => b.x === x && b.y === y))
+      return "#f1d99f";
+    const n = network(
+      buildings.map((b) => (b.id === selected ? { ...b, x, y } : b)),
+    );
+    return n.broken ? "#ef8a75" : n.efficiency === 100 ? "#5fe1a4" : "#f6c469";
+  }
   function hit(x: number, y: number) {
     const t = document.elementFromPoint(x, y)?.closest("[data-tile]");
     return t ? Number(t.getAttribute("data-tile")) : null;
@@ -279,6 +291,13 @@ export function Island({
         } else if (!d.active) dismiss();
       }}
     >
+      {candidate && (
+        <span className="dropHint">
+          {preview.broken
+            ? "Too far · 6 tiles max"
+            : preview.delay + " ms · " + preview.efficiency + "% throughput"}
+        </span>
+      )}
       <svg
         className="island"
         viewBox="0 0 1040 560"
@@ -327,15 +346,38 @@ export function Island({
           />
           {tiles.map(({ x, y }, i) => (
             <g key={i} transform={`translate(${point(x, y).join(" ")})`}>
+              {y >= 5 && (
+                <path d="M-70 0L0 31 70 0V18L0 49 -70 18Z" fill="#306379" />
+              )}
               <path
                 data-tile={i}
                 d="M0-31L70 0 0 31 -70 0Z"
                 stroke={moving ? "#fef6ac" : "#93c676"}
                 strokeWidth={moving ? 2 : 1}
                 fill={
-                  hover === i ? "#ffe781" : (x + y) % 2 ? "#93d37c" : "#a1db82"
+                  hover === i
+                    ? preview.broken
+                      ? "#fa716a"
+                      : "#ffe781"
+                    : moving
+                      ? rating(x, y)
+                      : y >= 5
+                        ? "#75d7db"
+                        : (x + y) % 2
+                          ? "#93d37c"
+                          : "#a1db82"
                 }
               />
+              {y >= 5 && (
+                <g pointerEvents="none">
+                  <ellipse rx="29" ry="14" fill="#306379" />
+                  <path
+                    d="M-18 0h36m-18-9v18m-12-15 24 12m0-12-24 12"
+                    stroke="#92fbee"
+                    strokeWidth="4"
+                  />
+                </g>
+              )}
               {moving && <circle pointerEvents="none" r="5" fill="#fff2ad" />}
             </g>
           ))}
@@ -473,27 +515,38 @@ export function Island({
                 )}
               </>
             )}
-            <polyline
-              points={route}
-              stroke="#487970"
-              strokeWidth="19"
-              fill="none"
-            />
-            <polyline
-              points={route}
-              stroke="#fff3aa"
-              strokeWidth="11"
-              fill="none"
-            />
-            <polyline
-              className="signal"
-              points={route}
-              stroke="#04856e"
-              strokeWidth="8"
-              strokeDasharray="1 23"
-              strokeLinecap="round"
-              fill="none"
-            />
+            {net.links.map(({ from, to, length }) => {
+              const p = point(from.x, from.y),
+                q = point(to.x, to.y);
+              const route = p.join(",") + " " + q.join(",");
+              const color =
+                length > range ? "#d82c42" : length > 3 ? "#d98b16" : "#04856e";
+              return (
+                <g key={from.id}>
+                  <polyline
+                    points={route}
+                    stroke="#487970"
+                    strokeWidth="19"
+                    fill="none"
+                  />
+                  <polyline
+                    points={route}
+                    stroke="#fff3aa"
+                    strokeWidth="11"
+                    fill="none"
+                  />
+                  <polyline
+                    className={length > range ? "" : "signal"}
+                    points={route}
+                    stroke={color}
+                    strokeWidth="8"
+                    strokeDasharray="1 23"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                </g>
+              );
+            })}
           </g>
           {[...buildings]
             .sort((a, b) => a.x + a.y - b.x - b.y)
@@ -501,7 +554,7 @@ export function Island({
               <g
                 key={b.id}
                 data-b={b.id}
-                data-tile={b.x + b.y * 9}
+                data-tile={tiles.findIndex((t) => t.x === b.x && t.y === b.y)}
                 transform={`translate(${point(b.x, b.y).join(" ")})`}
                 className="tower"
               >

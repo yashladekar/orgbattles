@@ -578,3 +578,66 @@
     padding: 3px;
   }
 }
+.guild .routeStatus,
+.dropHint {
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  transform: translateX(-50%);
+  padding: 7px 15px;
+  font-size: 14px;
+  text-align: center;
+  background: linear-gradient(#227e82, #174e64);
+}
+.guild .routeStatus:active {
+  transform: translateX(-50%) translateY(2px);
+}
+.guild .routeStatus.broken {
+  background: #aa3644;
+}
+.dropHint {
+  top: 26%;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 16px;
+  background: #221b38;
+}
+@media (max-width: 690px) {
+  .guild .routeStatus {
+    top: 130px;
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+}
+@media (max-height: 550px) {
+  .guild .routeStatus {
+    top: 5px;
+    font-size: 11px;
+    padding: 5px;
+  }
+  .guild .routeStatus small {
+    display: none;
+  }
+}
+.guild .command.placing {
+  padding: 8px 14px;
+  bottom: 10px;
+  width: min(470px, 96vw);
+}
+.placing .tools button:not(:first-child),
+.placing progress,
+.placing b,
+.placing .x {
+  display: none;
+}
+.placing .tools {
+  float: right;
+}
+.placing p {
+  max-width: 72%;
+  float: left;
+  margin: 5px 0;
+}
+.placing p:empty {
+  display: none;
+}

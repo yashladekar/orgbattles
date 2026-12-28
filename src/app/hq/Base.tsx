@@ -1,4 +1,10 @@
-import { useState, useEffect, useRef, type ReactNode } from "react";
+import {
+  useCallback,
+  useState,
+  useEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 import {
   getBuildingSpec,
   getServerLevel,
@@ -10,6 +16,7 @@ import {
   upgradeRemainingSec,
 } from "@/meta/metaEngine";
 import type { MetaState } from "@/types";
+import { network, relocate } from "./layoutModel";
 import { Island, Skyline } from "./Island";
 import { preview } from "./forecast";
 
@@ -42,6 +49,14 @@ export function Base({
   const [trial, labelTrial] = useState("");
   const [frame, scrub] = useState(0),
     [playing, play] = useState(false);
+  const net = network(meta.buildings);
+  const [undo, remember] = useState<{
+    id: number;
+    x: number;
+    y: number;
+  } | null>(null);
+  const routePanel = useRef<HTMLDialogElement>(null);
+  const serverLevel = buildingLevel(meta, "server");
   const dialog = useRef<HTMLDialogElement>(null);
   const b = meta.buildings.find((v) => v.id === id),
     spec = b && getBuildingSpec(b.kind);
@@ -62,9 +77,45 @@ export function Base({
     clear();
     select(n);
   }
+  const place = useCallback(
+    (who: number, x: number, y: number) => {
+      const was = meta.buildings.find((v) => v.id === who);
+      if (!was) return;
+      const proposed = relocate(meta, who, x, y);
+      if (proposed === meta) {
+        tell("Choose a free tile on the roof.");
+        return;
+      }
+      remember({ id: who, x: was.x, y: was.y });
+      move(who, x, y);
+      const impact = network(proposed.buildings);
+      tell(
+        impact.broken
+          ? "Red link · Move the endpoints within six tiles."
+          : impact.efficiency === 100
+            ? "Full throughput · All links ready"
+            : impact.efficiency +
+              "% throughput · Try shorter links and leave space around the server.",
+      );
+    },
+    [meta, move, remember, tell],
+  );
+  function previous() {
+    if (!undo) return;
+    const prior = relocate(meta, undo.id, undo.x, undo.y);
+    if (network(prior.buildings).broken) return;
+    show([preview(meta), preview(prior)]);
+    labelTrial("Before move");
+    scrub(0);
+    play(true);
+    moveMode(false);
+  }
   function drill(without?: "cache" | "loadBalancer") {
     const current = preview(meta);
-    if (!current.length) return;
+    if (!current.length) {
+      routePanel.current?.showModal();
+      return;
+    }
     labelTrial(
       without === "cache"
         ? "No cache"
@@ -77,10 +128,7 @@ export function Base({
     show([
       current,
       without
-        ? preview({
-            ...meta,
-            buildings: meta.buildings.filter((v) => v.kind !== without),
-          })
+        ? preview(meta, undefined, without)
         : next
           ? preview(meta, b)
           : [],
@@ -99,7 +147,7 @@ export function Base({
   }, [playing, frame, test]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (dialog.current?.open) return;
+      if (dialog.current?.open || routePanel.current?.open) return;
       if (e.key === "Escape") {
         if (test.length) {
           show([]);
@@ -121,12 +169,12 @@ export function Base({
             Number(e.key === "ArrowLeft"),
           y = b.y + Number(e.key === "ArrowDown") - Number(e.key === "ArrowUp");
         if (!meta.buildings.some((v) => v.x === x && v.y === y))
-          move(b.id, x, y);
+          place(b.id, x, y);
       }
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [meta, b, moving, move, test]);
+  }, [meta, b, moving, move, test, place]);
   return (
     <main className="guild">
       <Skyline />
@@ -139,17 +187,88 @@ export function Base({
         choose={choose}
         dismiss={clear}
         place={(who, x, y) => {
-          if (
-            meta.buildings.some((v) => v.id !== who && v.x === x && v.y === y)
-          ) {
-            tell("Tile occupied · Pick an empty tile");
-            return;
-          }
-          move(who, x, y);
+          place(who, x, y);
           moveMode(false);
-          tell("Building moved");
         }}
       />
+      {!test.length && (
+        <button
+          className={"routeStatus " + (net.broken ? "broken" : "")}
+          onClick={() => routePanel.current?.showModal()}
+        >
+          {net.broken
+            ? "⚠ Link down"
+            : net.delay + " ms · " + net.efficiency + "% throughput"}
+          <small>
+            {net.broken
+              ? "Inspect cables"
+              : net.cooling === 0
+                ? "Cooling stable"
+                : (net.cooling > 0 ? "+" : "") + net.cooling + "% heat limit"}
+          </small>
+        </button>
+      )}
+      <dialog ref={routePanel} aria-label="Route inspector">
+        <b>Network route</b>
+        {net.links.map((l) => (
+          <p key={l.from.id}>
+            {getBuildingSpec(l.from.kind).name} →{" "}
+            {getBuildingSpec(l.to.kind).name} · {l.length} tiles ·{" "}
+            {l.length > 6
+              ? "Disconnected"
+              : l.length <= 3
+                ? "Fast"
+                : (l.length - 3) * 4 + " ms"}
+          </p>
+        ))}
+        <p>
+          Count horizontal and vertical steps. The first three per cable are
+          free. Each extra step adds 4 ms and costs 8% throughput. A cable
+          cannot reach beyond six steps.
+        </p>
+        <p>
+          Each tower beside Server HQ costs 15% heat tolerance. Blue fan tiles
+          add 20%. If the total falls below zero, throughput drops by the same
+          number of points.
+        </p>
+        <p>
+          {serverLevel === 1
+            ? "Upgrade Server HQ to level 2 to unlock four fan tiles."
+            : serverLevel === 2
+              ? "Four fan tiles online. Level 3 opens four more."
+              : "Both cooling decks online."}
+        </p>
+        <div className="tools">
+          {undo && (
+            <button
+              onClick={() => {
+                move(undo.id, undo.x, undo.y);
+                remember(null);
+                clear();
+                routePanel.current?.close();
+              }}
+            >
+              Undo move
+            </button>
+          )}
+          <button
+            className="green"
+            onClick={() => {
+              routePanel.current?.close();
+              const n =
+                net.links.find((l) => l.length > 6)?.from.id ??
+                meta.buildings.find((v) => v.kind === "loadBalancer")?.id;
+              if (n) {
+                choose(n);
+                moveMode(true);
+              }
+            }}
+          >
+            Adjust route
+          </button>
+          <button onClick={() => routePanel.current?.close()}>Close</button>
+        </div>
+      </dialog>
       <div className="guildName">
         <button
           onClick={() => dialog.current?.showModal()}
@@ -215,8 +334,13 @@ export function Base({
       </div>
       {!test.length && !b && (
         <div className="launch">
-          <button className="fight" onClick={run}>
-            <strong>⚡ Run shift</strong>
+          <button
+            className="fight"
+            onClick={() =>
+              net.broken ? routePanel.current?.showModal() : run()
+            }
+          >
+            <strong>{net.broken ? "Repair link" : "⚡ Run shift"}</strong>
             <small>Viral surge · 60s</small>
           </button>
           <div className="belt">
@@ -247,7 +371,7 @@ export function Base({
       )}
       {note && !b && !test.length && <div className="tip">{note}</div>}
       {b && spec && !test.length && (
-        <div className="command">
+        <div className={moving ? "command placing" : "command"}>
           <button className="x" aria-label="Close selection" onClick={clear}>
             ×
           </button>
@@ -255,7 +379,9 @@ export function Base({
             {spec.name} · Lv. {b.level}
           </b>
           <p>
-            {moving ? "Tap an empty tile or use arrow keys." : spec.description}
+            {moving
+              ? "Green is fastest. Amber slows traffic. Red breaks a link."
+              : spec.description}
           </p>
           <p>
             {note ||
@@ -307,6 +433,22 @@ export function Base({
                       "s"}
             </button>
           </div>
+          {undo && !moving && (
+            <div className="tools">
+              <button
+                onClick={() => {
+                  move(undo.id, undo.x, undo.y);
+                  remember(null);
+                  clear();
+                }}
+              >
+                Undo move
+              </button>
+              {!net.broken &&
+                !network(relocate(meta, undo.id, undo.x, undo.y).buildings)
+                  .broken && <button onClick={previous}>Test last move</button>}
+            </div>
+          )}
           {remaining > 0 && next && (
             <progress
               value={next.upgradeTimeSec - remaining}
@@ -390,8 +532,8 @@ export function Base({
         </p>
         <p>
           Capacity · ${def.cashCap} cash and {def.usersCap} users. Upgrade the
-          server to expand. Tower levels affect shifts. Tile positions are
-          cosmetic.
+          server to expand. Open the network meter to see which links slow down
+          traffic.
         </p>
         <details>
           <summary>Reset guild</summary>

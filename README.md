@@ -4,7 +4,11 @@ Open the isometric office at `/`. Open **Client** to follow the two requests for
 
 ## Guild HQ
 
-Drag to pan, use + or − to zoom and ◎ to recenter. Tap a tower or use the dock (keys 1–3). Drag a building or choose Move and select an empty tile. Positions are cosmetic. Completed upgrades affect live shifts. The guild badge opens the record and reset controls.
+Drag to pan, use + or − to zoom and ◎ to recenter. Tap a tower or use the dock (keys 1–3). Drag a building or choose Move and select an empty tile. Use **Test last move** to compare the two layouts under identical traffic or **Undo move** to restore the previous position. The guild badge opens the record and reset controls.
+
+Traffic travels from Cache through the Balancer to Server HQ. Count horizontal and vertical steps. Each link gets three free steps. Each extra step adds 4 ms of simulated delay and costs eight percentage points of capacity. Links over six steps block the shift. Tap the network meter to diagnose a broken route.
+
+Server levels 2 and 3 each unlock four blue fan tiles. A server on a fan tile gains 20% heat tolerance. Each tower sharing a side with the server costs 15%. Any net cooling deficit also reduces capacity by that many percentage points. Rehearsals and shifts use the same placement rules.
 
 Test load runs a fixed-seed rehearsal with no shift rewards or cost. Compare previews the selected tower’s next level. Cut cache or Cut balancer simulates a missing module. Drag the time slider to inspect the surge. Run shift starts the real 60-second defense with server, product and growth controls.
 

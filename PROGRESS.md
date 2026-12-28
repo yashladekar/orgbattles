@@ -1,5 +1,9 @@
 # PROGRESS.md — Game Decision & Loop Log
 
+## Guild HQ placement playtest
+
+The development branch now applies route length and cooling to both live HQ shifts and rehearsals. Server upgrades expand the roof from 45 to 49 to 53 tiles. Move previews, an undo action and a repeatable before-and-after surge let players experiment without spending guild funds. Existing saves retain their positions and may need a tower moved if a link exceeds six steps.
+
 ## Guild HQ playtest
 
 Replaced the title and fixed canvas dashboard at /hq with a pannable rooftop, contextual controls and a free shift rehearsal. Rehearsals use a separate engine instance. Shift starts and restarts check completed upgrades, and the reward calculation now settles accrued income first. The save format, simulation rules and room protocol are unchanged.
