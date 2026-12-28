@@ -641,3 +641,575 @@
 .placing p:empty {
   display: none;
 }
+
+/* Live shift */
+.game-shell.liveShift {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  font:
+    700 15px/1.25 system-ui,
+    sans-serif;
+  color: #fff9e7;
+}
+.liveShift .skyline {
+  z-index: -2;
+  filter: saturate(0.89);
+}
+.liveShift:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#36225260, transparent 45%, #201b49a6);
+}
+.liveShift .view-tabs,
+.liveShift .mute-button,
+.liveShift .hud-panel,
+.liveShift .trace,
+.liveShift .switches button,
+.liveShift .result-panel {
+  background: linear-gradient(#48466e, #24213f);
+  border: 2px solid #201b38;
+  box-shadow:
+    inset 0 2px #ffffff38,
+    0 4px #191631,
+    0 8px 14px #1c123758;
+  border-radius: 18px;
+  color: #fff9eb;
+  font-family: inherit;
+}
+.liveShift .view-tab {
+  color: #eee8ff;
+  font: 800 13px system-ui;
+  border-radius: 13px;
+  letter-spacing: 0.02em;
+}
+.liveShift .view-tab.active {
+  background: linear-gradient(#ffe18a, #ff9a34);
+  box-shadow:
+    inset 0 2px #fff6bd,
+    0 2px #7b412e;
+  color: #422340;
+}
+.liveShift .view-tab-role {
+  display: none;
+}
+.liveShift .hud-label {
+  color: #dedaf6;
+}
+.liveShift .hud-top {
+  gap: 9px;
+}
+.liveShift .hud-panel {
+  min-width: 0;
+  flex: 1;
+}
+.liveShift .hud-panel-grow {
+  flex: 1.55;
+}
+.liveShift .shiftHelp {
+  background: #26203e;
+  padding: 9px 18px;
+  border-radius: 15px;
+}
+.liveShift.onRoute {
+  justify-content: flex-start;
+  padding: 14px 12px 4px;
+}
+.onRoute .canvas-wrap {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1700px;
+}
+.onRoute .game-canvas {
+  display: none;
+}
+.onRoute .hud-top {
+  max-width: 940px;
+  margin: auto;
+}
+.onRoute .surge-banner {
+  top: 105px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.liveShift .overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+.routes {
+  position: absolute;
+  inset: 106px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding-bottom: 16px;
+}
+.flowMap {
+  position: absolute;
+  inset: 0 0 108px;
+  width: 100%;
+  height: calc(100% - 108px);
+  overflow: visible;
+  user-select: none;
+}
+.station {
+  cursor: pointer;
+}
+.station:hover {
+  filter: brightness(1.12);
+}
+.routes button {
+  cursor: pointer;
+  font: 800 16px system-ui;
+  color: inherit;
+  touch-action: none;
+}
+.routes .switches,
+.routes .trace {
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 86px;
+}
+.routes .trace {
+  width: min(535px, 55vw);
+  padding: 8px 10px;
+  font-size: 14px;
+}
+.trace > div {
+  flex: 1;
+}
+.trace strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 16px;
+}
+.trace button {
+  background: #ffffff15;
+  border: 1px solid #ffffff30;
+  min-width: 40px;
+  height: 50px;
+  border-radius: 11px;
+  font-size: 27px;
+}
+.routes .switches button {
+  min-width: 126px;
+  height: 100%;
+  background: linear-gradient(#ffda76, #ef8339);
+  color: #39253c;
+}
+.switches span {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.routes .switches [aria-pressed="true"] {
+  background: linear-gradient(#277b79, #175468);
+  color: #fff;
+}
+.switches [aria-pressed="true"] span {
+  color: #a2ffd7;
+}
+.routes button:hover {
+  filter: brightness(1.14);
+}
+.routes button:active {
+  transform: translateY(3px);
+}
+@media (max-width: 800px) {
+  .liveShift .view-tab {
+    font-size: 10px;
+    letter-spacing: 0;
+    padding: 6px;
+  }
+  .liveShift .view-tab svg {
+    display: none;
+  }
+  .liveShift .view-tabs,
+  .liveShift .top-controls {
+    gap: 3px;
+  }
+  .liveShift .hud-top {
+    gap: 3px;
+  }
+  .liveShift .hud-panel {
+    border-radius: 11px;
+  }
+  .liveShift .hud-panel .hud-big {
+    font-size: 16px;
+  }
+  .liveShift .hud-panel .hud-label {
+    font-size: 9px;
+  }
+  .onRoute .surge-banner {
+    top: 65px;
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .routes {
+    top: 72px;
+    gap: 7px;
+  }
+  .routes .trace {
+    font-size: 12px;
+  }
+  .routes .switches button {
+    min-width: 92px;
+    font-size: 13px;
+  }
+}
+@media (max-aspect-ratio: 9/10) {
+  .routes {
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-bottom: 10px;
+  }
+  .routes .trace,
+  .routes .switches {
+    width: 100%;
+    max-width: 520px;
+    align-self: center;
+  }
+  .routes .trace {
+    height: 79px;
+  }
+  .routes .switches {
+    height: 54px;
+  }
+  .routes .switches button {
+    flex: 1;
+    border-radius: 13px;
+  }
+  .switches span {
+    display: inline;
+    margin-right: 8px;
+  }
+  .flowMap {
+    height: calc(100% - 159px);
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .liveShift.onRoute {
+    padding: 2px;
+  }
+  .onRoute .hud-top {
+    top: 0;
+  }
+  .routes {
+    top: 56px;
+    padding-bottom: 6px;
+  }
+  .routes .trace,
+  .routes .switches {
+    height: 61px;
+    font-size: 11px;
+  }
+  .routes .trace strong {
+    font-size: 12px;
+  }
+  .flowMap {
+    height: calc(100% - 68px);
+  }
+  .onRoute .surge-banner {
+    top: 50px;
+  }
+  .liveShift .hud-sub,
+  .liveShift .hud-chips {
+    display: none;
+  }
+}
+.destinations,
+.arena header,
+.scout,
+.perks,
+.steps,
+.chips {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.destinations button:last-child,
+.raid button.attack {
+  background: linear-gradient(#ffdc6d, #ee8333);
+  color: #43283a;
+  padding: 10px 15px;
+}
+.guild .raid {
+  position: fixed;
+  inset: 0;
+  background: #241d40ae;
+  backdrop-filter: blur(6px);
+  z-index: 100;
+  display: flex;
+  overflow: auto;
+  padding: 10px;
+  text-align: center;
+}
+.arena {
+  margin: auto;
+  width: min(760px, 100%);
+  padding: 16px 20px;
+  background: linear-gradient(150deg, #484370, #27213e 70%);
+  border: 3px solid #211d36;
+  box-shadow:
+    inset 0 2px #ffffff40,
+    0 6px #1a1731,
+    0 15px 40px #17133188;
+  border-radius: 25px;
+}
+.arena header,
+.scout {
+  justify-content: space-between;
+}
+.arena header {
+  font-size: 21px;
+  border-bottom: 2px solid #ffffff21;
+  padding-bottom: 11px;
+}
+.arena header span,
+.arena code,
+.arena strong {
+  color: #ffdf90;
+}
+.arena code {
+  user-select: all;
+  display: inline-block;
+  font: 800 16px monospace;
+}
+.arena .scout {
+  margin: 12px 0;
+  font-size: 16px;
+}
+.scout strong {
+  margin-right: auto;
+}
+.arena svg {
+  width: 100%;
+  height: clamp(140px, 29dvh, 285px);
+  background: radial-gradient(ellipse at 50% 120%, #9770ac, #29264d 78%);
+  border-radius: 18px;
+  border: 2px solid #201c37;
+}
+.arena .rush {
+  animation: dash 0.48s linear infinite;
+}
+@keyframes dash {
+  to {
+    stroke-dashoffset: -38;
+  }
+}
+.arena button {
+  font-size: 14px;
+  padding: 9px 13px;
+  border-radius: 13px;
+}
+.arena .raidStats {
+  color: #9ff8e3;
+  margin: 8px 0 10px;
+}
+.arena progress {
+  width: 98%;
+  accent-color: #63efd3;
+}
+.arena p,
+.guild .arena details {
+  margin: 12px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.arena h2,
+.arena h3 {
+  margin: 12px 0;
+  color: #ffdf90;
+}
+.perks button {
+  flex: 1;
+  min-height: 79px;
+}
+.arena button[aria-pressed="true"],
+.steps .lit {
+  background: linear-gradient(#288e83, #165665);
+  border-color: #93fada;
+  box-shadow: 0 0 14px #3de2d54a;
+}
+.arena button:disabled {
+  opacity: 0.55;
+}
+.arena .attack {
+  margin: 14px 0 4px;
+  min-width: 150px;
+}
+.arena input {
+  padding: 10px;
+  max-width: 55%;
+  border: 2px solid #211c37;
+  border-radius: 10px;
+}
+.steps {
+  flex-wrap: nowrap;
+  background: #1c1c3e;
+  padding: 20px 10px;
+  border-radius: 20px;
+  gap: 12px;
+}
+.steps button {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  padding: 4px;
+  min-height: 103px;
+  transition:
+    background 0.2s,
+    transform 0.2s;
+}
+.steps button:not(:last-child):after {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 5px;
+  top: 50%;
+  left: 100%;
+  background: #89eada;
+  pointer-events: none;
+}
+.steps button.lit {
+  transform: translateY(-6px);
+}
+.steps small,
+.perks small,
+.chips small {
+  color: #a7f4de;
+}
+.chips {
+  margin: 18px 0;
+}
+@media (max-width: 690px) {
+  .guildName .destinations {
+    gap: 4px;
+  }
+  .guildName .destinations > * {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .arena {
+    padding: 10px;
+  }
+  .arena header {
+    font-size: 16px;
+  }
+  .arena button {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .arena .scout {
+    gap: 4px;
+  }
+  .scout strong {
+    width: 100%;
+  }
+  .arena p,
+  .arena .raidStats,
+  .guild .arena details {
+    font-size: 13px;
+  }
+  .arena small {
+    font-size: 10px;
+  }
+  .perks {
+    gap: 4px;
+  }
+  .perks button {
+    padding: 5px;
+  }
+  .steps {
+    flex-direction: column;
+    gap: 7px;
+    padding: 9px;
+  }
+  .steps button {
+    width: 100%;
+    min-height: 42px;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+  }
+  .steps button:not(:last-child):after {
+    top: 100%;
+    left: 50%;
+    height: 10px;
+    width: 5px;
+  }
+  .steps button.lit {
+    transform: none;
+  }
+}
+.camera > button[aria-label="Open guide"] {
+  font-size: 11px;
+  color: #ffdc89;
+}
+.camera .firstRun button {
+  display: inline-block;
+  width: auto;
+  height: auto;
+}
+.raid .stars {
+  font-size: 34px;
+  line-height: 1.1;
+  letter-spacing: 5px;
+  color: #ffda65;
+  text-shadow: 0 3px #231635;
+  margin-top: 8px;
+}
+.stars span {
+  color: #777391;
+}
+.raid .rules summary {
+  color: #ffdf90;
+}
+.steps button.lit:not(:last-child):before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 4px);
+  right: -8px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff088;
+  box-shadow: 0 0 9px #ffc044;
+  animation: hop 0.85s ease-in-out;
+  z-index: 2;
+}
+@keyframes hop {
+  to {
+    transform: translateX(16px);
+  }
+}
+@media (max-width: 690px) {
+  .steps button.lit:not(:last-child):before {
+    top: auto;
+    bottom: -8px;
+    right: calc(50% - 6px);
+    animation-name: dropStep;
+  }
+}
+@keyframes dropStep {
+  to {
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .raid .rush,
+  .steps button.lit:before {
+    animation: none !important;
+  }
+}

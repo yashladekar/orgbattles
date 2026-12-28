@@ -33,6 +33,7 @@ import {
   requests,
 } from "./career";
 import { Team, useTeam, hosted } from "./team";
+import { Guide } from "../../src/studio/Guide";
 import { GuildGame } from "../../src/app/hq/GuildGame";
 import "./style.css";
 import "./office.css";
@@ -644,6 +645,35 @@ function App() {
             <small>{rush ? "Rush" : "Normal"} test</small>
             {score}
           </div>
+          <Guide
+            area="Office"
+            lessons={[
+              [
+                "Start at Clients",
+                "Tap the floor to walk or select a desk. Read the client goal and budget first. Your office projects are separate from HQ battles.",
+                "Clients",
+                () => open(0),
+              ],
+              [
+                "Build the system",
+                "Use Library to explore components. In Build, drag components onto the path to change what happens to each request.",
+                "Build",
+                () => open(1),
+              ],
+              [
+                "Test before delivery",
+                "Trace a customer in Test lab. Switch to rush traffic to check load. Inspect Servers if a component goes offline.",
+                "Test lab",
+                () => open(2),
+              ],
+              [
+                "Ship your work",
+                "Check cost and upkeep before Delivery. Portfolio tracks your progress and completed jobs.",
+                "Delivery",
+                () => open(5),
+              ],
+            ]}
+          />
           <button onClick={() => open(6)}>
             ★ {count} / {briefs.length}
           </button>

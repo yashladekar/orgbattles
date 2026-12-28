@@ -18,12 +18,15 @@ import {
 import type { MetaState } from "@/types";
 import { network, relocate } from "./layoutModel";
 import { Island, Skyline } from "./Island";
+import { Guide } from "../../studio/Guide";
+import { Battle } from "./Battle";
 import { preview } from "./forecast";
 
 type Props = {
   meta: MetaState;
   office: ReactNode;
   sound: ReactNode;
+  pay: (n: number) => boolean;
   run: () => void;
   reset: () => void;
   upgrade: (id: number) => void;
@@ -34,12 +37,14 @@ export function Base({
   meta,
   office,
   sound,
+  pay,
   run,
   reset,
   upgrade,
   move,
   blocked,
 }: Props) {
+  const [battle, openBattle] = useState(false);
   const [id, select] = useState<number | null>(null),
     [moving, moveMode] = useState(false),
     [zoom, setZoom] = useState(1),
@@ -147,7 +152,12 @@ export function Base({
   }, [playing, frame, test]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (dialog.current?.open || routePanel.current?.open) return;
+      if (
+        document.querySelector(".guild .raid, .guild .firstRun[open]") ||
+        dialog.current?.open ||
+        routePanel.current?.open
+      )
+        return;
       if (e.key === "Escape") {
         if (test.length) {
           show([]);
@@ -269,6 +279,9 @@ export function Base({
           <button onClick={() => routePanel.current?.close()}>Close</button>
         </div>
       </dialog>
+      {battle && (
+        <Battle meta={meta} pay={pay} close={() => openBattle(false)} />
+      )}
       <div className="guildName">
         <button
           onClick={() => dialog.current?.showModal()}
@@ -285,7 +298,10 @@ export function Base({
             </small>
           </span>
         </button>
-        {office}
+        <div className="destinations">
+          {office}
+          <button onClick={() => openBattle(true)}>⚔ Battle</button>
+        </div>
       </div>
       <div className="wallet">
         <div>
@@ -309,6 +325,56 @@ export function Base({
         </div>
       </div>
       <div className="camera">
+        <Guide
+          area="Guild HQ"
+          lessons={[
+            [
+              "Keep your first project online",
+              "You run a software company. Start with a free traffic test. Watch how many users get served and how hot your server gets. Open Guide anytime for the next step.",
+              "Test load",
+              () => {
+                clear();
+                drill();
+              },
+            ],
+            [
+              "Arrange your towers",
+              "Cache handles repeat visits. The Balancer shares the work. Drag it closer to the Server and compare the result with Test last move. Check the meter for broken links.",
+              "See route",
+              () => routePanel.current?.showModal(),
+            ],
+            [
+              "Earn and upgrade",
+              "HQ generates cash over time. Select a tower to compare an upgrade before paying. Server levels 2 and 3 unlock cooling decks.",
+              "Inspect server",
+              () => choose(meta.buildings.find((b) => b.kind === "server")!.id),
+            ],
+            [
+              "Run a 60-second shift",
+              "Keep heat below 100% and trust above zero. Tap stations in Server Room to trace traffic. Use Product Board to ship features and World Map to grow. The clock runs across all three views.",
+              "Run shift",
+              () => (net.broken ? routePanel.current?.showModal() : run()),
+            ],
+            [
+              "Build your defense",
+              "In Battle, choose Build project. Connect the storefront to its database, add libraries and trace an order. Deploy it, then use Defend to test it for free.",
+              "Open battle",
+              () => openBattle(true),
+            ],
+            [
+              "Challenge a rival",
+              "Find rival cycles practice projects. Spend HQ cash on up to two events. A full breach earns three stars. Share a defense code to play a friend asynchronously.",
+              "Scout rivals",
+              () => openBattle(true),
+            ],
+            [
+              "Work in the office",
+              "Office opens client projects with a separate budget. Follow the client brief, build a workflow, test it and deliver. Return to HQ to manage your base.",
+              "Explore HQ",
+              () => clear(),
+            ],
+          ]}
+        />
         {sound}
         <button
           aria-label="Zoom in"

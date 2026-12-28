@@ -22,10 +22,11 @@ import {
 import { clearMeta, loadMeta, saveMeta } from "@/persistence/metaStore";
 import { LocalLoop } from "@/network/LocalLoop";
 import { SoundEngine } from "@/audio/SoundEngine";
-import { CanvasRenderer } from "@/renderer/CanvasRenderer";
+import { projectKey } from "./Project";
+import { RouteRoom } from "./RouteRoom";
+import { Skyline } from "./Island";
 import { ProductBoardRenderer } from "@/renderer/ProductBoardRenderer";
 import { WorldMapRenderer } from "@/renderer/WorldMapRenderer";
-import { attachInput } from "@/renderer/input";
 import { attachBoardInput } from "@/renderer/boardInput";
 import { attachWorldInput } from "@/renderer/worldInput";
 import { Hud } from "@/renderer/ui/Hud";
@@ -65,7 +66,6 @@ function IconSound({ muted }: { muted: boolean }) {
 export function GuildGame({ office }: { office: ReactNode }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const loopRef = useRef<LocalLoop | null>(null);
-  const rendererRef = useRef<CanvasRenderer | null>(null);
   const soundRef = useRef<SoundEngine | null>(null);
   const peakHeatRef = useRef(0);
   const metaRef = useRef<MetaState | null>(null);
@@ -88,6 +88,7 @@ export function GuildGame({ office }: { office: ReactNode }) {
     return () => clearTimeout(timer);
   }, []);
   const [snapshot, setSnapshot] = useState<SimulationState | null>(null);
+  const [hits, setHits] = useState(0);
   const [peakHeat, setPeakHeat] = useState(0);
   const [view, setView] = useState<ViewKind>("server-room");
   const [muted, setMuted] = useState(false);
@@ -117,6 +118,7 @@ export function GuildGame({ office }: { office: ReactNode }) {
     shiftConfigRef.current = config;
     setShiftBlocked(false);
     commitMeta(ready);
+    setHits(0);
     setSnapshot(null);
     getSound().unlock();
     getSound().play("click");
@@ -139,16 +141,10 @@ export function GuildGame({ office }: { office: ReactNode }) {
 
   useEffect(() => {
     screenRef.current = screen;
-    if (screen !== "shift") {
-      rendererRef.current?.resetEffects();
-    }
   }, [screen]);
 
   useEffect(() => {
     viewRef.current = view;
-    if (view !== "server-room") {
-      rendererRef.current?.resetEffects();
-    }
   }, [view]);
 
   // Live timer/income tick while on the HQ screen.
@@ -184,19 +180,8 @@ export function GuildGame({ office }: { office: ReactNode }) {
 
     const loop = new LocalLoop(Date.now() & 0xffffffff, config);
     loopRef.current = loop;
-    const renderer = new CanvasRenderer(canvas, loop.events);
-    rendererRef.current = renderer;
     const board = new ProductBoardRenderer(canvas);
     const world = new WorldMapRenderer(canvas);
-    const input = attachInput(canvas, {
-      getSnapshot: () => loop.state,
-      dispatch: (command) => {
-        if (command.type === "PLACE_NODE") sound.play("place");
-        if (command.type === "REMOVE_NODE") sound.play("remove");
-        loop.dispatch(command);
-      },
-      isActive: () => viewRef.current === "server-room",
-    });
     const boardInput = attachBoardInput(canvas, {
       getSnapshot: () => loop.state,
       dispatch: (command) => loop.dispatch(command),
@@ -209,8 +194,12 @@ export function GuildGame({ office }: { office: ReactNode }) {
     });
 
     const events = loop.events;
+    let absorbed = 0;
     const soundUnsubs = [
-      events.on("PACKET_ABSORBED", () => sound.play("absorb")),
+      events.on("PACKET_ABSORBED", () => {
+        absorbed++;
+        sound.play("absorb");
+      }),
       events.on("PACKET_FAILED", () => sound.play("fail")),
       events.on("SERVER_WARNING", () => sound.play("warning")),
       events.on("SERVER_ON_FIRE", () => sound.play("fire")),
@@ -240,15 +229,21 @@ export function GuildGame({ office }: { office: ReactNode }) {
       } else {
         peakHeatRef.current = Math.max(peakHeatRef.current, state.server.heat);
       }
-      if (viewRef.current === "server-room") {
-        renderer.draw(state, input.drag);
-      } else if (viewRef.current === "product-board") {
+      if (viewRef.current === "product-board") {
         board.draw(state, boardInput.drag);
-      } else {
+      } else if (viewRef.current === "world-map") {
         world.draw(state);
       }
-      setSnapshot(state);
-      setPeakHeat(peakHeatRef.current);
+      // The HUD shows percent of this shift’s upgraded, cooling-adjusted limit.
+      setSnapshot({
+        ...state,
+        server: {
+          ...state.server,
+          heat: state.server.heat / config.serverMaxHeatMul,
+        },
+      });
+      setPeakHeat(peakHeatRef.current / config.serverMaxHeatMul);
+      setHits(absorbed);
 
       if (state.phase !== "running" && !resultAppliedRef.current) {
         resultAppliedRef.current = true;
@@ -267,13 +262,10 @@ export function GuildGame({ office }: { office: ReactNode }) {
 
     return () => {
       loop.stop();
-      input.detach();
       boardInput.detach();
       worldInput.detach();
-      renderer.destroy();
       for (const unsub of soundUnsubs) unsub();
       loopRef.current = null;
-      rendererRef.current = null;
     };
   }, [screen, getSound, commitMeta, round]);
 
@@ -315,9 +307,18 @@ export function GuildGame({ office }: { office: ReactNode }) {
         office={office}
         sound={sound}
         blocked={shiftBlocked ? SHIFT_BLOCKED_REASON : ""}
+        pay={(amount) => {
+          const cur = metaRef.current;
+          if (!cur || amount <= 0 || cur.cash < amount) return false;
+          commitMeta({ ...cur, cash: cur.cash - amount });
+          return true;
+        }}
         run={startShift}
         reset={() => {
           clearMeta();
+          try {
+            localStorage.removeItem(projectKey);
+          } catch {}
           commitMeta(freshGuild(Date.now()));
           setShiftBlocked(false);
         }}
@@ -339,7 +340,10 @@ export function GuildGame({ office }: { office: ReactNode }) {
       <main className="guild" />
     );
   return (
-    <main className="game-shell liveShift">
+    <main
+      className={`game-shell liveShift ${view === "server-room" ? "onRoute" : ""}`}
+    >
+      <Skyline />
       <div className="top-controls">
         <ViewTabs view={view} onChange={handleViewChange} snapshot={snapshot} />
         {sound}
@@ -351,6 +355,20 @@ export function GuildGame({ office }: { office: ReactNode }) {
           height={540}
           className="game-canvas"
         />
+        {view === "server-room" && snapshot && meta && (
+          <RouteRoom
+            key={round}
+            s={snapshot}
+            hits={hits}
+            buildings={meta.buildings}
+            send={(command) => {
+              getSound().play(
+                command.type === "PLACE_NODE" ? "place" : "remove",
+              );
+              loopRef.current?.dispatch(command);
+            }}
+          />
+        )}
         {screen === "shift" && snapshot && (
           <Hud
             snapshot={snapshot}
@@ -362,13 +380,13 @@ export function GuildGame({ office }: { office: ReactNode }) {
         )}
       </div>
 
-      <div className="shiftHelp">
-        {view === "server-room"
-          ? "Tap a module to disconnect it. Drag its card onto the pipe to restore it."
-          : view === "product-board"
+      {view !== "server-room" && (
+        <div className="shiftHelp">
+          {view === "product-board"
             ? "Build and ship requested features. Clear bugs before they escape."
             : "Launch campaigns and close contracts to gain users."}
-      </div>
+        </div>
+      )}
     </main>
   );
 }

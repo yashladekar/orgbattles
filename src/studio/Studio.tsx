@@ -11,6 +11,7 @@ import {
   decodePlan,
 } from "./workshop";
 import { restore, saveKey } from "./save";
+import { Guide } from "./Guide";
 import { Office, desks } from "./Office";
 import { Guild } from "./Guild";
 import { ProductLab } from "./ProductLab";
@@ -192,6 +193,51 @@ export default function Studio({ offline = false }: { offline?: boolean }) {
           /3 clients
         </div>
         <div>
+          <Guide
+            area="Founder Studio"
+            lessons={[
+              [
+                "Meet your first client",
+                "Read the brief and watch what happens when two customers request the same seat. Follow the highlighted desk to continue. Use Guide to revisit these steps.",
+                "Meet client",
+                () => open(0),
+              ],
+              [
+                "Build the workflow",
+                "Drag components into the workflow. Open Replay to inspect an incident one step at a time, then change the process and try again.",
+                "Build flow",
+                () => open(1),
+              ],
+              [
+                "Prepare delivery",
+                "Test traffic in Servers. Assign handoffs in Team, check your quote and deliver for client acceptance. Portfolio records completed projects.",
+                "Test launch",
+                () => open(3),
+              ],
+              [
+                "Own a product",
+                "Products lets you assemble a service and pay for upkeep. Market lets you compare offers and compete for customers.",
+                "See products",
+                () => open(8),
+              ],
+              ...(!offline
+                ? [
+                    [
+                      "Play with others",
+                      "Guild match opens team rooms. Guild HQ has its own budget, tower upgrades and battles. Start there with a free load test.",
+                      "Guild HQ",
+                      () => {
+                        document
+                          .querySelector<HTMLAnchorElement>(
+                            '.studio a[href="/hq"]',
+                          )
+                          ?.click();
+                      },
+                    ] as [string, string, string, () => void],
+                  ]
+                : []),
+            ]}
+          />
           <button onClick={() => open(9)}>Market</button>
           <button onClick={() => open(8)}>Products</button>
           <button onClick={() => open(6)}>Portfolio</button>

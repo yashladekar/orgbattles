@@ -4,6 +4,17 @@ Open the isometric office at `/`. Open **Client** to follow the two requests for
 
 ## Guild HQ
 
+First visit opens **Guide**. Each step can open the relevant activity. Reopen it from the camera controls or the Office header. The guide preference is local to each browser.
+
+### Guild battle (development)
+
+- **Battle → Find rival** cycles through three practice defenses. Choose one or two fictional events. The attack spends the displayed HQ cash once. Replays and **Defend** are free. A 60-second simulation plays back at accelerated speed. No live systems are contacted.
+- **Build project** is a guided storefront challenge. Assemble Storefront → API → Search → Checkout → Database, attach library chips and fit one or two support tools. Trace the order and deploy. These are game pieces, no libraries are installed. A supported event contributes half its usual extra work. A deployment is local to this HQ and applies only to guild battles.
+- **Challenge a friend** shares a snapshot code consisting of tower levels and locations, the protection choices, and any replay events. The receiver can load a defense, run an attack and send back the replay code. This is asynchronous, unranked and separate from hosted Guild match. No cash or rewards transfer between players.
+- The attacker earns one star for 60% peak heat or trust at 90 or below at the end, two for 85% peak heat or final trust at 70 or below, three for a complete outage. Otherwise the defense concedes zero. Scores measure the simulated outcome of the round.
+
+### Managing the roof
+
 Drag to pan, use + or − to zoom and ◎ to recenter. Tap a tower or use the dock (keys 1–3). Drag a building or choose Move and select an empty tile. Use **Test last move** to compare the two layouts under identical traffic or **Undo move** to restore the previous position. The guild badge opens the record and reset controls.
 
 Traffic travels from Cache through the Balancer to Server HQ. Count horizontal and vertical steps. Each link gets three free steps. Each extra step adds 4 ms of simulated delay and costs eight percentage points of capacity. Links over six steps block the shift. Tap the network meter to diagnose a broken route.
@@ -11,6 +22,8 @@ Traffic travels from Cache through the Balancer to Server HQ. Count horizontal a
 Server levels 2 and 3 each unlock four blue fan tiles. A server on a fan tile gains 20% heat tolerance. Each tower sharing a side with the server costs 15%. Any net cooling deficit also reduces capacity by that many percentage points. Rehearsals and shifts use the same placement rules.
 
 Test load runs a fixed-seed rehearsal with no shift rewards or cost. Compare previews the selected tower’s next level. Cut cache or Cut balancer simulates a missing module. Drag the time slider to inspect the surge. Run shift starts the real 60-second defense with server, product and growth controls.
+
+In Server Room, select a station or use the arrows to follow the live route. The shift clock keeps running. Purple packets represent new requests, gold packets represent repeats and mint packets represent replies from the server. The Cache counter shows cumulative hits. Use Bypass to disconnect a module and Reconnect or drag it back onto the map to restore it. Heat is displayed as a percentage of the current thermal limit.
 
 The standalone Foundry build starts at Guild HQ. Choose Office to resume a developer project, or open the file with `#office`. Guild and project saves are separate. In a hosted room, Personal HQ opens in a separate tab and does not share HQ funds or upgrades.
 

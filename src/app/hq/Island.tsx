@@ -6,7 +6,7 @@ const point = (x: number, y: number) => [
   520 + 70 * (x - y - 2),
   295 + 31 * (x + y - 6),
 ];
-function Block({
+export function Block({
   w,
   h,
   top,
@@ -31,7 +31,7 @@ function Block({
   );
 }
 const steel = { top: "#f9f0db", l: "#ccd9df", r: "#7186a0" };
-function Tower({ b }: { b: Building }) {
+export function Tower({ b }: { b: Building }) {
   const main = b.kind === "server",
     cache = b.kind === "cache",
     accent = main ? "#59e6fb" : cache ? "#99f075" : "#ffb95c",
@@ -101,7 +101,7 @@ function Tower({ b }: { b: Building }) {
     </>
   );
 }
-function Crew({ x, y, tint }: { x: number; y: number; tint: string }) {
+export function Crew({ x, y, tint }: { x: number; y: number; tint: string }) {
   return (
     <g transform={`translate(${x} ${y})`}>
       <ellipse rx="14" ry="5" fill="#1d3f5555" />
@@ -115,7 +115,7 @@ function Crew({ x, y, tint }: { x: number; y: number; tint: string }) {
     </g>
   );
 }
-function Pine({ x, y }: { x: number; y: number }) {
+export function Pine({ x, y }: { x: number; y: number }) {
   return (
     <g transform={`translate(${x} ${y})`}>
       <ellipse rx="19" ry="7" fill="#13495c40" />
