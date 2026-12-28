@@ -1,0 +1,446 @@
+.studioScene {
+  background: #27243fc9;
+  border: 1px solid #6f6183;
+  border-radius: 19px;
+  box-shadow: 0 16px 56px #0e092844;
+}
+.studioScene .sheet,
+.productLab,
+.flowGame,
+.simMap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+  min-width: 0;
+}
+.studioScene .sheet {
+  padding: 18px 24px;
+}
+.studioScene .sheetHead {
+  padding-bottom: 9px;
+}
+.simMap {
+  background: #18182f;
+  border: 1px solid #514963;
+  border-radius: 16px;
+  padding: 15px;
+  text-align: center;
+}
+.cores,
+.extras,
+.toolsGrid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, 1fr);
+}
+.extras {
+  grid-template-columns: repeat(5, 1fr);
+}
+.toolsGrid {
+  grid-template-columns: repeat(7, 1fr);
+}
+.studio .productLab :is(.cores, .extras) button,
+.studio .partTool {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 5px;
+  font-size: 14px;
+}
+.productLab button span {
+  font: 13px monospace;
+}
+.studio .productLab button small {
+  color: inherit;
+  font: 12px system-ui;
+}
+.pipeline,
+.capital,
+.plugline,
+.capacityDots,
+.flowRow,
+.storyLine,
+.scrub,
+.demand,
+.ledger {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+}
+.capital,
+.flowRow {
+  justify-content: space-between;
+  color: #d9caec;
+  font-size: 14px;
+}
+.capital b {
+  color: #ffdc8f;
+  font-size: 17px;
+}
+.pipeline span {
+  display: grid;
+  text-align: center;
+  background: #363352;
+  padding: 12px;
+  border-radius: 12px;
+  width: 26%;
+  font-size: 13px;
+}
+.pipeline b {
+  font-size: 20px;
+  color: #98f3d8;
+}
+.pipeline i {
+  color: #d0a7fc;
+  font-size: 22px;
+}
+.studio .plugline button {
+  font-size: 12px;
+  padding: 7px;
+  color: #ffdc8f;
+}
+.studio .plugline button:disabled {
+  opacity: 1;
+  color: #a5e7da;
+}
+.capacityDots i {
+  width: 3%;
+  height: 12px;
+  border-radius: 3px;
+}
+.flowRow span {
+  margin-right: auto;
+  font: 13px monospace;
+  padding: 8px;
+}
+.flowRow small {
+  margin-left: auto;
+}
+.flowGame .simMap {
+  padding: 0;
+  overflow: hidden;
+  background-image: radial-gradient(#beb6fa20 1px, transparent 1px);
+  background-size: 17px 17px;
+}
+.rail {
+  overflow-x: auto;
+  scrollbar-color: #635179 #211c33;
+}
+.chain {
+  display: grid;
+  align-items: center;
+  padding: 18px 0 7px;
+  background: linear-gradient(#766193, #766193) center/75% 4px no-repeat;
+}
+.chain > div {
+  position: relative;
+  font: bold 14px monospace;
+  color: #d5c8ed;
+}
+.chain > div:first-child,
+.chain > div:last-child {
+  background: #18182f;
+  padding: 12px;
+}
+.studio .gapPort {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translate(50%, -50%);
+  border-radius: 50%;
+  padding: 0;
+  width: 30px;
+  height: 30px;
+  background: #3d3059;
+  border: 1px dashed #bda3e6;
+  z-index: 1;
+}
+.studio .station,
+.studio .partTool {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  touch-action: none;
+  cursor: grab;
+  font-size: 13px;
+}
+.studio .station {
+  position: relative;
+  width: calc(100% - 36px);
+  max-width: 190px;
+  min-height: 78px;
+  margin: auto;
+  background: #39314f;
+  border: 2px solid #76618d;
+  box-shadow: 0 5px #0e0e28;
+  padding: 5px 2px;
+}
+.station:after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  height: 120px;
+  width: 1px;
+  background: #ac99e44d;
+  pointer-events: none;
+}
+.station b,
+.partTool b {
+  color: #ffda91;
+  font: 24px/1 monospace;
+}
+.studio .station[data-now="true"] {
+  border-color: #83f8db;
+  box-shadow: 0 0 20px #72fdbe45;
+  background: #21484a;
+}
+.studio [data-lit="true"] {
+  outline: 2px solid #ffd685;
+}
+.buyer {
+  height: 56px;
+  position: relative;
+  background: linear-gradient(#494061, #494061) center/100% 4px no-repeat;
+  --tint: #ffc073;
+}
+.lane1 {
+  --tint: #94c4ff;
+}
+.buyer div,
+.buyer i,
+.buyer span {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--tint);
+  border-radius: 20px;
+}
+.buyer div {
+  height: 4px;
+  transform: translateY(-50%);
+  transition: width 0.55s;
+}
+.buyer i {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--tint);
+  background: #1b1834;
+}
+.buyer span {
+  transition: left 0.55s;
+  color: #181532;
+  font: bold 14px monospace;
+  white-space: nowrap;
+  padding: 8px;
+}
+.buyer b {
+  background: #19172f;
+  color: white;
+  padding: 4px 7px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+.ledger {
+  font-size: 14px;
+  justify-content: start;
+  padding: 0 14px;
+}
+.scrub {
+  background: #2f2949;
+  padding: 8px;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+.studio .scrub button {
+  padding: 8px 12px;
+}
+.studio .scrub button[aria-current] {
+  padding: 0;
+  flex: 1;
+  height: 10px;
+  border-radius: 2px;
+}
+.studio button[aria-current="true"] {
+  outline: 2px solid #ffdc98;
+  outline-offset: 2px;
+}
+.storyLine {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  text-align: left;
+}
+.storyLine svg {
+  width: 125px;
+  flex-shrink: 0;
+}
+.storyLine button {
+  margin-left: auto;
+}
+.studio .partTool small {
+  font-size: 12px;
+}
+.studio .partTool[aria-pressed="true"] * {
+  color: inherit;
+}
+.carry {
+  position: fixed;
+  z-index: 99;
+  transform: translate(-50%, -90%);
+  pointer-events: none;
+  background: #ffdc96;
+  color: #201935;
+  border-radius: 10px;
+  padding: 12px;
+}
+.racks {
+  display: grid;
+  align-items: center;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9%;
+  background: linear-gradient(to right, #8edac9 50%, transparent 50%)
+    center/22px 3px repeat-x;
+  animation: rush 1s linear infinite;
+}
+@keyframes rush {
+  to {
+    background-position: calc(50% + 22px) center;
+  }
+}
+.racks section {
+  padding: 9px;
+  display: grid;
+  background: #342c49;
+  border: 1px solid #6b587f;
+  border-radius: 12px;
+  gap: 5px;
+}
+.studio .demand button {
+  padding: 4px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: end;
+  height: 112px;
+  align-items: center;
+  gap: 0;
+}
+.demand i {
+  width: 80%;
+  transition: height 0.3s;
+}
+.calendar {
+  display: grid;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 5px;
+}
+.studio .calendar button {
+  padding: 8px 0;
+  min-width: 44px;
+}
+.calendar span {
+  border-radius: 6px;
+  padding: 7px 0;
+  color: #18182f;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+}
+.simMap input {
+  display: block;
+  width: 100%;
+  accent-color: #81ebc8;
+}
+@media (max-width: 780px) {
+  .extras {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .pipeline span {
+    padding: 7px 0;
+    font-size: 11px;
+  }
+  .pipeline b {
+    font-size: 14px;
+  }
+  .pipeline,
+  .capacityDots {
+    gap: 4px;
+  }
+  .productLab .cores {
+    grid-template-columns: 1fr;
+  }
+  .studio .productLab .cores button {
+    grid-template-columns: 1fr 1fr;
+  }
+  .productLab .cores small {
+    grid-column: 1/-1;
+  }
+  .studio header div:last-child {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .studioScene .sheet {
+    padding: 12px;
+  }
+  .toolsGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .studio .station {
+    width: calc(100% - 24px);
+    font-size: 11px;
+  }
+  .studio .gapPort {
+    width: 24px;
+    height: 24px;
+  }
+  .buyer span,
+  .buyer b {
+    font-size: 10px;
+    padding: 4px;
+  }
+  .racks {
+    gap: 4%;
+  }
+  .racks section {
+    padding: 4px;
+  }
+  .simMap {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .studio .racks button,
+  .studio .flowRow button,
+  .studio .partTool {
+    padding: 6px 4px;
+    font-size: 12px;
+  }
+  .racks small {
+    font-size: 10px;
+  }
+  .storyLine svg {
+    width: 78px;
+  }
+  .storyLine p {
+    font-size: 13px;
+  }
+  .flowRow span {
+    flex-basis: 100%;
+  }
+  .flowRow small {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .racks {
+    animation: none;
+  }
+  .buyer span,
+  .buyer div {
+    transition: none;
+  }
+}

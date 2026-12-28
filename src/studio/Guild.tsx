@@ -1,3 +1,5 @@
+import { ProductLab } from "./ProductLab";
+import type { Operation } from "./products";
 import { useState, useEffect, useRef } from "react";
 import type { Plan } from "@/types/studio";
 import type { Intent, ResponseData, Seat } from "@/types/room";
@@ -43,6 +45,7 @@ export function Guild({
         }
         update((old) =>
           old?.token === token &&
+          old.product.revision <= result.product.revision &&
           old.revision <= result.revision &&
           (!old.delivered || result.delivered)
             ? result
@@ -58,7 +61,7 @@ export function Guild({
     };
   }, [token]);
   if (!visible) return null;
-  async function send(action: Intent) {
+  async function send(action: Intent, operation?: Operation) {
     if (busy.current) return;
     busy.current = true;
     try {
@@ -67,6 +70,8 @@ export function Guild({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action,
+          operation,
+          productRevision: room?.product.revision,
           role,
           code,
           token,
@@ -85,7 +90,8 @@ export function Guild({
         base(null);
       } else {
         update(result);
-        base(action === "join" ? null : result.revision);
+        if (action !== "product")
+          base(action === "join" ? null : result.revision);
       }
       warn("");
     } catch {
@@ -218,6 +224,18 @@ export function Guild({
                 : `Rival scored ${room.rivalScore} • ${report?.score === room.rivalScore ? "Tie" : (report?.score ?? 0) > room.rivalScore ? "You won" : "Rival won"}`}
             </h3>
           )}
+          <details>
+            <summary>
+              Guild product workshop · Month {room.product.month + 1}
+            </summary>
+            <ProductLab
+              shared
+              lead={room.role === "Lead"}
+              state={room.product}
+              profit={room.delivered ? (report?.profit ?? 0) : 0}
+              act={(op) => send("product", op)}
+            />
+          </details>
           <section>
             {room.log.map((line, i) => (
               <div key={i}>

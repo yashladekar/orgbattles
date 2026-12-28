@@ -1,3 +1,4 @@
+import { loadProduct } from "./products";
 import type { StudioSave } from "@/types/studio";
 import { briefs, decodePlan, blankSave, deliver } from "./workshop";
 export const saveKey = "orgbattles.studio.v1";
@@ -15,6 +16,7 @@ export function restore(raw: string | null): StudioSave {
       const p = decodePlan(input.portfolio[i]?.plan, i);
       if (p) book = deliver(book, i, p);
     }
+    book.product = loadProduct(input.product);
     book.drafts = book.drafts.map(
       (d, i) => decodePlan(input.drafts[i], i) ?? d,
     );

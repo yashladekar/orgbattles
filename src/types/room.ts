@@ -2,9 +2,18 @@ import type { Plan } from "./studio";
 export type Seat = "Lead" | "Developer" | "Operations" | "QA";
 export type Side = 0 | 1;
 export type Intent =
-  "create" | "join" | "read" | "publish" | "verify" | "ship" | "leave";
+  | "product"
+  | "create"
+  | "join"
+  | "read"
+  | "publish"
+  | "verify"
+  | "ship"
+  | "leave";
 export interface RequestData {
   action: Intent;
+  operation?: import("../studio/products").Operation;
+  productRevision?: number;
   code?: string;
   token?: string;
   role?: Seat;
@@ -13,6 +22,7 @@ export interface RequestData {
   revision?: number;
 }
 export interface ResponseData {
+  product: import("../studio/products").Product;
   token: string;
   code: string;
   rivalCode?: string;

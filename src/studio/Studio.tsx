@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
-import type { Plan, Block, StudioSave } from "@/types/studio";
+import { useEffect, useState } from "react";
+import type { Plan, StudioSave } from "@/types/studio";
 import {
   blocks,
   briefs,
@@ -13,8 +13,11 @@ import {
 import { restore, saveKey } from "./save";
 import { Office, desks } from "./Office";
 import { Guild } from "./Guild";
-import { Venue } from "./Venue";
+import { ProductLab } from "./ProductLab";
+import { operate, balance } from "./products";
+import { Flow, Launch, Schedule } from "./Flow";
 import "./studio.css";
+import "./flow.css";
 
 const ratings = [
   "Quote",
@@ -33,32 +36,20 @@ const stages = [
   "Submit for acceptance",
   "View your portfolio",
 ];
-function copy<T>(list: T[], from: number, to: number) {
-  const result = list.slice();
-  result.splice(to, 0, ...result.splice(from, 1));
-  return result;
-}
 export default function Studio({ offline = false }: { offline?: boolean }) {
   const [book, save] = useState<StudioSave>(blankSave);
   const [ch, chapter] = useState(0),
     [desk, show] = useState(-1),
     [intro, read] = useState(false);
-  const [trial, choose] = useState(0),
-    [pos, seek] = useState(0),
-    [playing, play] = useState(false);
   const [undo, history] = useState<Plan[]>([]),
     [hint, explain] = useState(""),
     [alert, warn] = useState("");
   const [rival, compare] = useState<{ ch: number; p: Plan } | null>(null);
   const [link, setLink] = useState("");
   const [revised, revise] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
   const p = book.drafts[ch],
     brief = briefs[ch],
-    run = evaluate(p, ch),
-    test = run.checks[trial] ?? run.checks[0];
-  const last = test.frames.length - 1,
-    frame = test.frames[Math.min(pos, last)];
+    run = evaluate(p, ch);
   const complete = ch < book.portfolio.length;
   const issues = run.checks.findIndex((c) => !c.pass);
   const next = complete
@@ -85,13 +76,9 @@ export default function Studio({ offline = false }: { offline?: boolean }) {
   function open(i: number) {
     show(i);
     setLink("");
-    seek(0);
-    play(false);
     explain("");
-    if (i === 0) read(true);
-    if (i === 2) {
-      choose(Math.max(0, issues));
-      play(true);
+    if (i >= 0 && i <= 2) {
+      read(true);
       revise(false);
     }
   }
@@ -125,16 +112,15 @@ export default function Studio({ offline = false }: { offline?: boolean }) {
     };
   }, []);
   useEffect(() => {
-    const el = dialog.current;
-    if (desk >= 0 && !el?.open) el?.showModal();
-    if (el && desk >= 0) el.scrollTop = 0;
-    if (desk < 0) el?.close();
-  }, [desk]);
+    const exit = (e: KeyboardEvent) => {
+      if (e.key === "Escape") show(-1);
+    };
+    window.addEventListener("keydown", exit);
+    return () => window.removeEventListener("keydown", exit);
+  }, []);
   useEffect(() => {
-    if (!playing || pos >= last || desk !== 2) return;
-    const timer = setTimeout(() => seek(pos + 1), 950);
-    return () => clearTimeout(timer);
-  }, [playing, pos, last, desk]);
+    window.scrollTo(0, 0);
+  }, [desk]);
   function change(patch: Partial<Plan>, record = true) {
     if (record) history([...undo.slice(-24), p]);
     const drafts = book.drafts.slice();
@@ -145,7 +131,7 @@ export default function Studio({ offline = false }: { offline?: boolean }) {
   }
   function switchTo(n: number) {
     chapter(n);
-    choose(0);
+
     read(false);
     revise(false);
     history([]);
@@ -156,51 +142,6 @@ export default function Studio({ offline = false }: { offline?: boolean }) {
     0,
   );
   const other = rival?.ch === ch ? evaluate(rival.p, ch) : null;
-  const drop = (k: Block, i: number) => {
-    const a = p.steps.filter((s) => s !== k);
-    a.splice(i, 0, k);
-    change({ steps: a });
-    explain(blocks[k][1]);
-  };
-  function control(
-    label: string,
-    value: number,
-    min: number,
-    max: number,
-    by: number,
-    on: (v: number) => void,
-  ) {
-    return (
-      <div className="dial">
-        <span>{label}</span>
-        <button
-          disabled={value <= min}
-          aria-label={"Decrease " + label}
-          onClick={() => on(value - by)}
-        >
-          −
-        </button>
-        <b>{value}</b>
-        <button
-          disabled={value >= max}
-          aria-label={"Increase " + label}
-          onClick={() => on(value + by)}
-        >
-          +
-        </button>
-      </div>
-    );
-  }
-  const quote = (
-    <>
-      {control("Quote ($)", p.fee, 300, brief.cap, 50, (v) =>
-        change({ fee: v }),
-      )}
-      {control("Promised days", p.days, 3, brief.days, 1, (v) =>
-        change({ days: v }),
-      )}
-    </>
-  );
   const costs = (
     <div className="metrics">
       <span>
@@ -245,429 +186,141 @@ export default function Studio({ offline = false }: { offline?: boolean }) {
           <small>Founder Studio</small>
         </div>
         <div className="earned">
-          <b>${wallet}</b> earned · {book.portfolio.length}/3 clients
+          <b>${balance(book.product, wallet)}</b> cash · {book.portfolio.length}
+          /3 clients
         </div>
         <div>
+          <button onClick={() => open(8)}>Products</button>
           <button onClick={() => open(6)}>Portfolio</button>
           {!offline && <button onClick={() => open(7)}>Guild match</button>}
           {!offline && <a href="/hq">Guild HQ ↗</a>}
         </div>
       </header>
       {alert && <p role="alert">{alert}</p>}
-      <section className="floor">
-        <Office
-          plan={p}
-          open={open}
-          next={next}
-          completed={book.portfolio.length}
-        />
-        <div className="mission">
-          <span>
-            0{ch + 1} / {brief.name}
-          </span>
-          <b>
-            {complete
-              ? "Delivered • practice freely"
-              : ch > book.portfolio.length
-                ? "Sandbox • practice freely"
-                : "No timer • drafts autosave"}
-          </b>
-        </div>
-        <div className="dispatch">
-          <div>
-            <small>{brief.client}</small>
-            <p>
-              {complete
-                ? "Your accepted build is safe. Try another approach or take your next job."
-                : !intro
-                  ? brief.story
-                  : issues !== -1
-                    ? run.checks[issues].why
-                    : (run.failures[0] ??
-                      "All checks green. Review the quote and ship when ready.")}
-            </p>
+      {desk < 0 && (
+        <>
+          <section className="floor">
+            <Office
+              plan={p}
+              open={open}
+              next={next}
+              completed={book.portfolio.length}
+            />
+            <div className="mission">
+              <span>
+                0{ch + 1} / {brief.name}
+              </span>
+              <b>
+                {complete
+                  ? "Delivered • practice freely"
+                  : ch > book.portfolio.length
+                    ? "Sandbox • practice freely"
+                    : "No timer • drafts autosave"}
+              </b>
+            </div>
+            <div className="dispatch">
+              <div>
+                <small>{brief.client}</small>
+                <p>
+                  {complete
+                    ? "Your accepted build is safe. Try another approach or take your next job."
+                    : !intro
+                      ? brief.story
+                      : issues !== -1
+                        ? run.checks[issues].why
+                        : (run.failures[0] ??
+                          "All checks green. Review the quote and ship when ready.")}
+                </p>
+              </div>
+              <button className="gold" onClick={() => open(next)}>
+                {stages[next]} →
+              </button>
+            </div>
+          </section>
+          <nav aria-label="Office desks">
+            {desks.map((v, i) => (
+              <button key={v} onClick={() => open(i)}>
+                {v}
+              </button>
+            ))}
+          </nav>
+          <div className="helpKeys">
+            Arrow keys or WASD to move · E to use desk · Esc to return
           </div>
-          <button className="gold" onClick={() => open(next)}>
-            {stages[next]} →
-          </button>
-        </div>
-      </section>
-      <nav aria-label="Office desks">
-        {desks.map((v, i) => (
-          <button key={v} onClick={() => open(i)}>
-            {v}
-          </button>
-        ))}
-      </nav>
-      <div className="helpKeys">
-        Arrow keys or WASD to move · E to use desk · Esc to return
-      </div>
-      <dialog
-        ref={dialog}
-        aria-label={desks[desk] ?? "Guild match"}
-        onCancel={(e) => {
-          e.preventDefault();
-          open(-1);
-        }}
-      >
+        </>
+      )}
+      <section hidden={desk < 0} className="studioScene">
+        {" "}
         <div className="sheet">
           <div className="sheetHead">
             <div>
               <small>
-                {brief.name} / {desks[desk] ?? "Teams"}
+                {desk === 8
+                  ? "Studio / Products"
+                  : brief.name + " / " + (desks[desk] ?? "Teams")}
               </small>
               <h1>
                 {
                   [
-                    "The request",
-                    "Booking workbench",
+                    "Client site",
+                    "Live workflow",
                     "Replay the incident",
                     "Launch rehearsal",
                     "Staff the project",
                     "Client acceptance",
                     "Career portfolio",
                     "Guild match",
+                    "Product workshop",
                   ][desk]
                 }
               </h1>
             </div>
-            <button onClick={() => open(-1)}>Office ×</button>
+            <button onClick={() => open(-1)}>← Office</button>
           </div>
-          {desk === 0 && (
-            <>
-              <h3>{brief.client}</h3>
-              <p>{brief.story}</p>
-              <div className="metrics">
-                <span>
-                  Budget <b>${brief.cap}</b>
-                </span>
-                <span>
-                  Deadline <b>{brief.days} days</b>
-                </span>
-                <span>
-                  Target <b>{brief.target}%</b>
-                </span>
-              </div>
-              <p>
-                Set a fee and promise. Days measure simulated work. Take as long
-                as you like. You can revise the bid until delivery.
-              </p>
-              {quote}
-              <p>
-                Pass every customer test, meet your promise and cover costs to
-                get paid.
-              </p>
-              <button className="gold" onClick={() => open(2)}>
-                Reproduce the complaint →
-              </button>
-            </>
+          {desk === 8 && (
+            <ProductLab
+              state={book.product}
+              profit={wallet}
+              act={(op) =>
+                store({ ...book, product: operate(book.product, op, wallet) })
+              }
+            />
           )}
-          {desk === 1 && (
+          {desk >= 0 && desk <= 2 && (
             <>
-              <p>
-                Tap a block to add it. Move it with arrows or drag it onto a
-                step. A buyer stops at the first ticket or rejection.
-              </p>
-              <div className="columns">
-                <section>
-                  <h3>Parts shelf</h3>
-                  {(Object.keys(blocks) as Block[]).map((k) => (
-                    <button
-                      key={k}
-                      draggable
-                      onDragStart={(e) =>
-                        e.dataTransfer.setData("text/plain", k)
-                      }
-                      onClick={() => {
-                        if (!p.steps.includes(k)) drop(k, p.steps.length);
-                        else explain(blocks[k][1]);
-                      }}
-                      className="part"
-                    >
-                      {blocks[k][0]}{" "}
-                      <span>
-                        {p.steps.includes(k) ? "✓" : "$" + blocks[k][2]}
-                      </span>
-                    </button>
-                  ))}
-                </section>
-                <section>
-                  <h3>Run from top to bottom</h3>
-                  {p.steps.map((k, i) => (
-                    <div
-                      className="step"
-                      key={k}
-                      onDragOver={(e) => e.preventDefault()}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        const v = e.dataTransfer.getData("text/plain") as Block;
-                        if (Object.hasOwn(blocks, v)) drop(v, i);
-                      }}
-                    >
-                      <button onClick={() => explain(blocks[k][1])}>
-                        {i + 1}. {blocks[k][0]}
-                      </button>
-                      <button
-                        aria-label={"Move up " + k}
-                        disabled={!i}
-                        onClick={() =>
-                          change({ steps: copy(p.steps, i, i - 1) })
-                        }
-                      >
-                        ↑
-                      </button>
-                      <button
-                        aria-label={"Move down " + k}
-                        disabled={i === p.steps.length - 1}
-                        onClick={() =>
-                          change({ steps: copy(p.steps, i, i + 1) })
-                        }
-                      >
-                        ↓
-                      </button>
-                      <button
-                        aria-label={"Remove " + k}
-                        onClick={() =>
-                          change({ steps: p.steps.filter((x) => x !== k) })
-                        }
-                      >
-                        ×
-                      </button>
-                    </div>
-                  ))}
-                  <p aria-live="polite">
-                    {hint ||
-                      "A lookup only reads. What if both buyers see the same seat free?"}
-                  </p>
-                  <button
-                    disabled={!undo.length}
-                    onClick={() => {
-                      change(undo[undo.length - 1], false);
-                      history(undo.slice(0, -1));
-                      explain("");
-                    }}
-                  >
-                    Undo
-                  </button>
-                  <button
-                    onClick={() => {
-                      store({
-                        ...book,
-                        templates: [p, ...book.templates].slice(0, 8),
-                      });
-                      explain(
-                        "Saved to your portfolio. Reuse the build on another project.",
-                      );
-                    }}
-                  >
-                    Save blueprint
-                  </button>
-                </section>
-              </div>
-              <button className="gold" onClick={() => open(2)}>
-                Run customer tests →
-              </button>
-            </>
-          )}
-          {desk === 2 && (
-            <>
-              <div className="row">
-                {run.checks.map((v, i) => (
-                  <button
-                    key={i}
-                    aria-pressed={trial === i}
-                    onClick={() => {
-                      choose(i);
-                      seek(0);
-                      play(true);
-                    }}
-                  >
-                    {v.pass ? "✓" : "!"} {v.title}
-                  </button>
-                ))}
-              </div>
-              <div className="columns">
-                <Venue frame={frame} level={ch} />
-                <section>
-                  <small>
-                    Event {pos + 1} of {last + 1}
-                  </small>
-                  <h3>{frame.event}</h3>
-                  <div className="trace">
-                    {p.steps.map((key, index) => (
-                      <span
-                        key={key}
-                        className={index === frame.position ? "lit" : ""}
-                      >
-                        {index + 1}. {blocks[key][0]}
-                      </span>
-                    ))}
-                  </div>
-                  <p
-                    className={frame.fault ? "failure" : ""}
-                    aria-live="polite"
-                  >
-                    {frame.detail}
-                  </p>
-                  <div className="row">
-                    <button
-                      disabled={!pos}
-                      onClick={() => {
-                        play(false);
-                        seek(pos - 1);
-                      }}
-                    >
-                      Back
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (pos === last) seek(0);
-                        play(!playing || pos === last);
-                      }}
-                    >
-                      {pos === last ? "Replay" : playing ? "Pause" : "Play"}
-                    </button>
-                    <button
-                      disabled={pos === last}
-                      onClick={() => {
-                        play(false);
-                        seek(pos + 1);
-                      }}
-                    >
-                      Step
-                    </button>
-                  </div>
-                </section>
-              </div>
-              <p>{test.why}</p>
-              {pos === last && (
-                <aside className="lesson">
-                  {
-                    [
-                      "Concurrency · A check can become stale while another buyer is acting. Store the claim before issuing, or perform both actions together.",
-                      "Lock scope · Protect the seat being sold. A lock on every seat would slow down unrelated customers.",
-                      "Expiry · A hold should not keep a seat forever after the customer leaves checkout.",
-                      "Idempotency · A second attempt at the same order should return its receipt. A different order for the same seat should still be refused.",
-                      "Authorization · Check eligibility before changing shared state. Even a temporary hold can deny another customer a seat.",
-                    ][trial]
-                  }
-                </aside>
+              {desk === 0 && (
+                <p>
+                  <b>{brief.client}</b> · {brief.story}
+                </p>
               )}
-              <div className="row">
-                <button className="gold" onClick={() => open(1)}>
-                  Edit workflow
-                </button>
-                <button onClick={() => open(3)}>Load test →</button>
-              </div>
+              <Flow
+                key={desk}
+                steps={p.steps}
+                checks={run.checks}
+                initial={Math.max(0, issues)}
+                chapter={ch}
+                edit={(steps) => change({ steps })}
+                undo={
+                  undo.length
+                    ? () => {
+                        change(undo[undo.length - 1], false);
+                        history(undo.slice(0, -1));
+                      }
+                    : undefined
+                }
+                save={() =>
+                  store({
+                    ...book,
+                    templates: [p, ...book.templates].slice(0, 8),
+                  })
+                }
+                open={open}
+              />
             </>
           )}
           {desk === 3 && (
             <>
-              <p>
-                Each app serves 4 requests per wave. The shared database handles
-                6, or 16 with a read cache. A queue carries waiting fans into
-                the next wave. Unsold requests at closing are lost.
-              </p>
-              <svg
-                viewBox="0 0 660 126"
-                className="topology"
-                aria-label="Requests crossing the waiting room, apps and shared database"
-              >
-                <rect
-                  x="10"
-                  y="42"
-                  width="145"
-                  height="42"
-                  rx="9"
-                  fill="#44375d"
-                />
-                <text x="82" y="68">
-                  {p.queue ? p.queue + " waiting slots" : "No waiting room"}
-                </text>
-                {Array.from({ length: p.apps }, (_, i) => {
-                  const y = 63 + (i - (p.apps - 1) / 2) * 31;
-                  return (
-                    <g key={i}>
-                      <path
-                        d={`M155 63 C200 63 207 ${y} 253 ${y} M367 ${y} C415 ${y} 427 63 480 63`}
-                        fill="none"
-                        stroke="#85d4ba"
-                        strokeWidth="3"
-                        strokeDasharray="7 5"
-                        className="streams"
-                      />
-                      <rect
-                        x="253"
-                        y={y - 13}
-                        width="114"
-                        height="26"
-                        rx="6"
-                        fill="#205956"
-                      />
-                      <text x="310" y={y + 5}>
-                        App {i + 1} · 4
-                      </text>
-                    </g>
-                  );
-                })}
-                <rect
-                  x="480"
-                  y="42"
-                  width="170"
-                  height="42"
-                  rx="9"
-                  fill={p.apps * 4 > (p.cache ? 16 : 6) ? "#9e4849" : "#44375d"}
-                />
-                <text x="565" y="68">
-                  {p.cache ? "DB + cache · 16" : "Database · 6"}
-                </text>
-              </svg>
-              <div className="columns">
-                <section>
-                  {control("Apps · $80 each", p.apps, 1, 4, 1, (v) =>
-                    change({ apps: v }),
-                  )}
-                  {control("Queue · $8 per slot", p.queue, 0, 12, 4, (v) =>
-                    change({ queue: v }),
-                  )}
-                  <button
-                    aria-pressed={p.cache}
-                    onClick={() => change({ cache: !p.cache })}
-                  >
-                    Read cache $140 · {p.cache ? "On" : "Off"}
-                  </button>
-                  <p>
-                    {run.capacity}/wave · {run.lost} lost · {run.happy}% happy
-                    <br />
-                    Client target {brief.target}%
-                  </p>
-                </section>
-                <section>
-                  <small>Served / waiting / lost</small>
-                  {run.waves.map((w, i) => (
-                    <div className="wave" key={i}>
-                      {i + 1}
-                      <div>
-                        {[w.served, w.backlog, w.drop].map((v, j) => (
-                          <i
-                            key={j}
-                            style={{
-                              width: v * 5 + "%",
-                              background: ["#68d7b5", "#f8be64", "#ff837b"][j],
-                            }}
-                          />
-                        ))}
-                      </div>
-                      {w.served} / {w.backlog} / {w.drop}
-                    </div>
-                  ))}
-                </section>
-              </div>
-              <p>
-                {p.apps * 4 > (p.cache ? 16 : 6)
-                  ? "The database limits throughput. More apps alone cannot increase it."
-                  : "The app tier sets your maximum throughput."}
-              </p>
+              <Launch run={run} p={p} change={change} ch={ch} />
               <button className="gold" onClick={() => open(4)}>
                 Plan staffing →
               </button>
@@ -702,7 +355,7 @@ export default function Studio({ offline = false }: { offline?: boolean }) {
                     ? "QA prepares cases while you build and provision. Allow one day for final verification."
                     : "Each step waits for the previous one."}
               </p>
-              {quote}
+              <Schedule p={p} run={run} change={change} ch={ch} />
               {costs}
               <button className="gold" onClick={() => open(5)}>
                 Review delivery →
@@ -895,7 +548,7 @@ export default function Studio({ offline = false }: { offline?: boolean }) {
             />
           )}
         </div>
-      </dialog>
+      </section>
     </main>
   );
 }

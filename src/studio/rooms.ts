@@ -1,8 +1,10 @@
+import { initialProduct, operate, type Product } from "./products";
 import { randomUUID } from "node:crypto";
 import type { Seat, Side, RequestData, ResponseData } from "@/types/room";
 import type { Plan } from "@/types/studio";
 import { briefs, starter, decodePlan, evaluate } from "./workshop";
 interface Team {
+  product: Product;
   code: string;
   plan: Plan;
   seats: Map<Seat, { token: string; last: number }>;
@@ -18,6 +20,7 @@ interface Game {
 }
 function team(ch: number): Team {
   return {
+    product: initialProduct(),
     code: randomUUID().slice(0, 13),
     plan: starter(ch),
     seats: new Map(),
@@ -96,6 +99,28 @@ export function createHub() {
       return data;
     }
     if (action === "read") return read(seat);
+    if (action === "product") {
+      const op = input.operation;
+      if (!op || input.productRevision !== t.product.revision)
+        throw Error(
+          "The product changed. Check the updated draft and try again.",
+        );
+      if (seat !== "Lead" && op.kind !== "toggle" && op.kind !== "reset")
+        throw Error("Only the lead can spend guild funds.");
+      t.product = operate(
+        t.product,
+        op,
+        t.delivered ? evaluate(t.plan, game.chapter).profit : 0,
+      );
+      log(
+        seat +
+          " · " +
+          (op.kind === "launch" || op.kind === "month"
+            ? t.product.last
+            : "Edited product draft."),
+      );
+      return read(seat);
+    }
     if (t.delivered) throw Error("Already handed over.");
     if (input.revision !== t.revision)
       throw Error("Team build changed. Pull the latest version.");
@@ -138,6 +163,7 @@ export function createHub() {
       m.last = now;
       game!.last = now;
       return {
+        product: structuredClone(t.product),
         token: m.token,
         code: t.code,
         rivalCode: r === "Lead" ? other.code : undefined,

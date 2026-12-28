@@ -10,6 +10,9 @@ export interface Plan {
   days: number;
 }
 export interface Frame {
+  lane: number;
+  holds: Record<string, string>;
+  outcome: "waiting" | "ticket" | "stopped" | "receipt";
   event: string;
   detail: string;
   fault: boolean;
@@ -23,6 +26,7 @@ export interface Check {
   frames: Frame[];
 }
 export interface StudioSave {
+  product: import("../studio/products").Product;
   drafts: Plan[];
   portfolio: { chapter: number; plan: Plan }[];
   templates: Plan[];

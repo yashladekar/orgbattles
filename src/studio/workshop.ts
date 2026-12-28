@@ -1,3 +1,4 @@
+import { initialProduct } from "./products";
 import type { Block, Plan, Check, Frame, StudioSave } from "@/types/studio";
 
 export const briefs = [
@@ -134,8 +135,24 @@ export function runCase(plan: Plan, index: number): Check {
     actor("Asha", "A12"),
     actor(index === 3 ? "Asha" : "Dev", index === 1 ? "B07" : "A12"),
   ];
-  function log(event: string, detail: string, position = -1, fault = false) {
-    frames.push({ event, detail, position, claims: [...claims], fault });
+  function log(
+    event: string,
+    detail: string,
+    position = -1,
+    fault = false,
+    lane = -1,
+    outcome: Frame["outcome"] = "waiting",
+  ) {
+    frames.push({
+      lane,
+      outcome,
+      holds: Object.fromEntries(locks),
+      event,
+      detail,
+      position,
+      claims: [...claims],
+      fault,
+    });
   }
   log(
     cases[index],
@@ -179,6 +196,7 @@ export function runCase(plan: Plan, index: number): Check {
       locks.set(seat, name);
       detail = "Reserved for " + name + ".";
     } else {
+      locks.delete(seat);
       claims.push(tag);
       p.stopped = true;
       p.received = true;
@@ -188,7 +206,20 @@ export function runCase(plan: Plan, index: number): Check {
           ? "Invalid pass received a ticket!"
           : "Confirmed " + seat + ".";
     }
-    log(name + " · " + blocks[key][0], detail, i, detail.includes("!"));
+    log(
+      name + " · " + blocks[key][0],
+      detail,
+      i,
+      detail.includes("!"),
+      people.indexOf(p),
+      p.received
+        ? key === "receipt"
+          ? "receipt"
+          : "ticket"
+        : p.stopped
+          ? "stopped"
+          : "waiting",
+    );
   }
   if (index === 3) {
     for (const p of people) plan.steps.forEach((key, i) => step(p, key, i));
@@ -289,6 +320,7 @@ export function blankSave(): StudioSave {
     drafts: briefs.map((_, i) => starter(i)),
     portfolio: [],
     templates: [],
+    product: initialProduct(),
   };
 }
 export function deliver(book: StudioSave, ch: number, p: Plan): StudioSave {

@@ -111,3 +111,9 @@
 - Three connected client jobs. Executable visual steps, concurrency and retry traces, workload simulation, hiring, bids, one-time delivery, sandbox practice, portable challenge designs and an optional single-process LAN match. See README.md for launch and docs/Founder-Studio-Research.md for references, playtests and outstanding work.
 - Verified 70 tests in 11 suites, lint, type checking, Next production build, four HTTP clients across two simulated guilds, web and standalone browser smoke runs through the first delivery and reload. Automated coverage is not evidence of learning or human playtest outcomes.
 - Remaining limits include single-host room lifetime, local career data, simplified fixtures, separate arcade finances and no public competitive service.
+
+## Live workflows and org products
+
+- Client, Build and Test lab use the booking simulation directly. Each frame records the buyer, outcome and active holds. The launch room shows traffic by wave. Staffing shows task overlap on the calendar.
+- Added a local studio product and a separate product per LAN side. All teammates can design the product. The lead authorizes expenses. The host calculates costs, checks product revisions and keeps client work and product budgets separate from the other side.
+- The career save accepts older saves without product data. One simulated month advances only on command. This prototype uses one live configuration at a time, predefined parts and deterministic seasonal demand. No background maintenance or durable LAN storage.

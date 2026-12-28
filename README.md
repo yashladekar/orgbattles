@@ -1,6 +1,16 @@
 # OrgBattles • Founder Studio
 
-Open the isometric office at `/`. Click **Client** and **Reproduce the complaint**. Use WASD or arrows to select a desk, E to open it and Escape to close. The second route, `/hq`, keeps the legacy arcade and its saved base.
+Open the isometric office at `/`. Open **Client** to follow the two requests for seat A12. Tap a station to inspect its events, scrub the replay, or drag a component onto a station or gap. On touch screens, tap a part and then a station or gap. Test traffic waves in **Servers** and schedule handoffs in **Team**. Use WASD or arrows to select a desk, E to open it and Escape to close. The second route, `/hq`, keeps the legacy arcade and its saved base.
+
+## Product workshop
+
+Open **Products** to build a booking app, wiki or storefront. Try Discovery on a booking app. Thirteen venues are interested, but ten fit on the first server. Compare the monthly margin before adding capacity. Every org starts with $300 in simulated funds. Delivered client profit and monthly product sales grow that balance. No charges accrue while away.
+
+- Each studio has one live product, a working draft and a collection of reusable parts. Switching products retains purchased parts. Deploying requires the build price plus a month of upkeep. Only the build price is taken immediately. Run a month to collect receipts and pay for active parts.
+- In **Guild match**, expand **Guild product workshop**. All members can change the shared draft. Only the lead can deploy or run a month. A separate product revision prevents spending twice on a stale draft. Each side owns its own funds and earns client profit on delivery. Room products expire with the room and are separate from your saved studio and the match score.
+- Demand follows a repeating four-month cycle with growth capped at eight additional clients. Forecasts are deterministic. Prices are prototype balancing values.
+
+## Running the game
 
 - Install with `pnpm install --frozen-lockfile`. Run `pnpm dev`, or `pnpm build` then `pnpm start`.
 - Run `pnpm typecheck`, `pnpm lint` and `pnpm test`. The offline edition is built with `node scripts/standalone.mjs` after installing development dependencies. Open `build/OrgBattle-Studio.html` locally. The script reuses the bundler from the pinned test toolchain.
