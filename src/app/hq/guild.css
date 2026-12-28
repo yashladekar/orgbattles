@@ -1,0 +1,580 @@
+.guild {
+  position: fixed;
+  inset: 0;
+  background: #443467;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff9e7;
+  font:
+    700 16px/1.3 system-ui,
+    sans-serif;
+  user-select: none;
+  --edge: #281f40;
+  --glaze: inset 0 2px #ffffff50, 0 4px var(--edge), 0 8px 14px #2c173659;
+}
+.guild * {
+  box-sizing: border-box;
+}
+.skyline,
+.land,
+.island {
+  position: absolute;
+}
+.skyline,
+.land {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.land {
+  touch-action: none;
+  cursor: grab;
+  overflow: hidden;
+}
+.land:active {
+  cursor: grabbing;
+}
+.island {
+  top: 48%;
+  left: 50%;
+  width: clamp(700px, min(94vw, 145vh), 1540px);
+  overflow: visible;
+  transition: transform 0.15s;
+}
+.tower {
+  cursor: pointer;
+}
+.tower:hover {
+  filter: brightness(1.13);
+}
+.signal {
+  animation: send 1.6s infinite linear;
+}
+.beacon {
+  animation: pulse 0.75s infinite alternate;
+}
+@keyframes send {
+  to {
+    stroke-dashoffset: -72;
+  }
+}
+@keyframes pulse {
+  to {
+    opacity: 0.4;
+  }
+}
+.guild button,
+.guildName a,
+.guild dialog,
+.command,
+.wallet > div,
+.belt,
+.tip {
+  font: inherit;
+  color: inherit;
+  border: 3px solid var(--edge);
+  box-shadow: var(--glaze);
+  background: linear-gradient(#4d527b, #303055);
+  border-radius: 16px;
+  padding: 10px 16px;
+  text-decoration: none;
+}
+.guild button,
+.guildName a,
+.guild summary {
+  cursor: pointer;
+}
+.guild button:hover,
+.guildName a:hover {
+  filter: brightness(1.14);
+}
+.guild button:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+.guild button:disabled {
+  filter: grayscale(0.7);
+  cursor: default;
+}
+.guild button:focus-visible,
+.guild a:focus-visible {
+  outline: 4px solid #ffe381;
+}
+.guild small {
+  display: block;
+  font: 750 12px/1.5 system-ui;
+  letter-spacing: 0.2px;
+}
+.guildName,
+.wallet,
+.camera,
+.launch,
+.tip,
+.command {
+  position: absolute;
+}
+.guildName,
+.wallet,
+.camera {
+  display: grid;
+  gap: 11px;
+}
+.guildName {
+  left: 20px;
+  top: max(env(safe-area-inset-top), 18px);
+  justify-items: start;
+}
+.guildName button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 8px 15px 8px 8px;
+}
+.guildName i,
+.wallet i {
+  display: grid;
+  place-items: center;
+  font: bold 25px system-ui;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  color: #804422;
+  background: linear-gradient(#fff399, #ffae39);
+  box-shadow:
+    inset 0 -4px #d97628,
+    inset 0 3px #fff5bd;
+  border: 2px solid #542c37;
+}
+.guildName a {
+  font-size: 14px;
+  background: #247a76;
+}
+.wallet {
+  right: 20px;
+  top: max(env(safe-area-inset-top), 18px);
+}
+.wallet > div {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  text-align: right;
+  min-width: 185px;
+  padding: 3px 10px 6px 36px;
+}
+.wallet small {
+  display: inline;
+  color: #ffdf8e;
+}
+.wallet i {
+  position: absolute;
+  left: -11px;
+  top: 0;
+}
+.wallet > div + div i {
+  background: #6ce8e5;
+  color: #1d546a;
+  box-shadow: inset 0 -4px #11999c;
+}
+.wallet progress,
+.command progress {
+  width: 100%;
+  height: 9px;
+  accent-color: #ffcc52;
+}
+.wallet > div + div progress {
+  accent-color: #64f5dc;
+}
+.camera {
+  right: 18px;
+  top: 43%;
+  gap: 8px;
+}
+.camera button,
+.guild .x {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  font-size: 23px;
+}
+.launch {
+  bottom: max(22px, env(safe-area-inset-bottom));
+  left: 2%;
+  right: 2%;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+}
+.guild .fight,
+.guild .practice {
+  padding: 14px 22px;
+  font-size: 21px;
+  text-shadow: 0 2px #40203860;
+}
+.guild .fight {
+  background: linear-gradient(#ffbb4a, #e34b20);
+  box-shadow:
+    inset 0 4px #ffe588,
+    inset 0 -5px #b43829,
+    0 5px #321b36;
+  transform: rotate(-2deg);
+}
+.guild .green,
+.guild .practice {
+  background: linear-gradient(#2cbda2, #11736b);
+}
+.belt {
+  display: flex;
+  gap: 7px;
+  padding: 6px;
+  background: #211f3fcf;
+}
+.belt button {
+  padding: 4px 11px;
+  font-size: 13px;
+  min-width: 80px;
+  border-width: 2px;
+  box-shadow: inset 0 2px #ffffff38;
+}
+.belt i {
+  font: bold 23px/1 system-ui;
+  display: block;
+  color: #83eafb;
+}
+.belt .cache {
+  color: #acf875;
+}
+.belt .loadBalancer {
+  color: #ffbf70;
+}
+.belt small {
+  color: #ffe9b4;
+}
+.tip,
+.command {
+  bottom: 126px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.tip {
+  background: #252341dc;
+  padding: 5px 16px;
+  font-size: 13px;
+  text-align: center;
+  white-space: nowrap;
+  border: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+.command,
+.guild dialog {
+  background: linear-gradient(#fff9dc, #ffd699);
+  color: #492f38;
+  padding: 18px;
+  width: min(520px, 96vw);
+  border-radius: 22px;
+  max-height: 80dvh;
+  overflow: auto;
+}
+.command {
+  bottom: 20px;
+}
+.guild dialog {
+  margin: auto;
+}
+.guild dialog::backdrop {
+  background: #211934aa;
+}
+.guild dialog p,
+.command p,
+.guild details {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 8px 0;
+}
+.command b,
+.guild dialog b {
+  font-size: 21px;
+}
+.command button,
+.guild dialog button {
+  color: white;
+  font-size: 14px;
+  border-radius: 12px;
+}
+.guild .x {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 36px;
+  height: 36px;
+  font-size: 22px;
+}
+.tools,
+.sample {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+}
+.tools button {
+  flex: auto;
+  padding: 10px 7px;
+}
+.tools input {
+  min-width: 50px;
+  flex: 2;
+  accent-color: #147e6a;
+}
+.sample {
+  font-size: 13px;
+  border-top: 1px solid #a0716644;
+}
+@media (max-width: 740px) {
+  .guildName {
+    left: 8px;
+    top: 12px;
+  }
+  .wallet {
+    right: 8px;
+    top: 12px;
+  }
+  .guildName button {
+    font-size: 14px;
+    padding: 6px;
+    gap: 4px;
+  }
+  .guildName i,
+  .wallet i {
+    width: 32px;
+    height: 32px;
+    font-size: 18px;
+  }
+  .wallet > div {
+    min-width: 118px;
+    font-size: 13px;
+    padding: 3px 6px 4px 24px;
+  }
+  .guild small {
+    font-size: 10px;
+  }
+  .wallet progress {
+    height: 6px;
+  }
+  .camera {
+    right: 6px;
+    top: 20%;
+  }
+  .camera button {
+    width: 36px;
+    height: 36px;
+  }
+  .guild .fight,
+  .guild .practice {
+    font-size: 15px;
+    padding: 12px;
+  }
+  .launch {
+    bottom: 16px;
+    justify-content: space-around;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .belt {
+    order: -1;
+    margin: 0 12%;
+    gap: 3px;
+  }
+  .belt button {
+    min-width: 70px;
+    font-size: 12px;
+    padding: 4px;
+  }
+  .tip {
+    bottom: 185px;
+    font-size: 11px;
+  }
+  .command {
+    padding: 14px;
+    bottom: 10px;
+  }
+  .tools button,
+  .sample {
+    font-size: 12px;
+  }
+  .island {
+    width: clamp(540px, 123vw, 770px);
+  }
+}
+@media (max-height: 550px) {
+  .island {
+    width: min(85vw, 125vh);
+  }
+  .camera {
+    top: 33%;
+  }
+  .camera button {
+    height: 32px;
+    width: 32px;
+  }
+  .tip,
+  .belt {
+    display: none;
+  }
+  .launch {
+    bottom: 10px;
+    justify-content: space-between;
+  }
+  .guild .fight,
+  .guild .practice {
+    font-size: 15px;
+    padding: 8px;
+  }
+  .command {
+    max-height: 48dvh;
+  }
+  .guildName,
+  .wallet {
+    top: 6px;
+    transform: scale(0.8);
+  }
+  .guildName {
+    transform-origin: top left;
+  }
+  .wallet {
+    transform-origin: top right;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guild * {
+    transition: none;
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bot {
+    animation: drift 2.4s ease-in-out alternate infinite;
+  }
+  .crew {
+    animation: drift 1s ease-in-out alternate infinite;
+    animation-range: 0% 30%;
+  }
+}
+@keyframes drift {
+  to {
+    transform: translateY(-6px);
+  }
+}
+@media (max-width: 480px) {
+  .island {
+    top: 45%;
+    width: 570px;
+  }
+}
+.liveShift {
+  justify-content: center;
+  padding: 8px;
+  background: radial-gradient(ellipse at 50% 20%, #394163, #100f22);
+}
+.liveShift .canvas-wrap {
+  width: min(100%, calc(177dvh - 170px), 1500px);
+}
+.liveShift .game-canvas {
+  border: 3px solid #393855;
+  box-shadow:
+    0 0 0 2px #13172e,
+    0 12px 40px #100e28;
+}
+.liveShift .top-controls {
+  max-width: 100%;
+}
+.liveShift .view-tab {
+  min-height: 40px;
+}
+.liveShift .view-tab.active {
+  background: #197969;
+  color: white;
+}
+.shiftHelp {
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  color: #ffefcc;
+}
+@media (max-width: 800px) {
+  .liveShift .view-tab-role,
+  .liveShift .hud-sub,
+  .liveShift .hud-chips,
+  .liveShift .hud-icon {
+    display: none;
+  }
+  .liveShift .view-tab {
+    font-size: 10px;
+    letter-spacing: 0;
+    padding: 6px;
+  }
+  .liveShift .hud-panel {
+    min-width: 0;
+    flex: 1;
+    padding: 5px;
+  }
+  .liveShift .hud-top {
+    top: 3px;
+    left: 3px;
+    right: 3px;
+    gap: 2px;
+  }
+  .liveShift .hud-panel * {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .liveShift .overlay {
+    position: fixed;
+    inset: 0;
+  }
+  .liveShift .result-panel {
+    max-width: 98vw;
+    min-width: 0;
+    max-height: 98dvh;
+    overflow: auto;
+    padding: 10px;
+    gap: 4px;
+  }
+  .liveShift .result-stats {
+    gap: 10px;
+  }
+  .liveShift .restart-button {
+    padding: 10px;
+    font-size: 12px;
+  }
+  .liveShift .overlay-title {
+    font-size: 18px;
+  }
+}
+@media (orientation: portrait) and (max-width: 650px) {
+  .liveShift .shiftHelp:after {
+    display: block;
+    margin: 14px 0;
+    color: #7bdec9;
+    content: "Rotate for a larger playfield.";
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .liveShift .shiftHelp {
+    display: none;
+  }
+  .liveShift .canvas-wrap {
+    width: min(98vw, calc(177dvh - 125px));
+  }
+  .liveShift .view-tab {
+    min-height: 34px;
+  }
+  .liveShift {
+    gap: 4px;
+    padding: 3px;
+  }
+}

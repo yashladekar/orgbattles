@@ -1,6 +1,14 @@
 # OrgBattles • Founder Studio
 
-Open the isometric office at `/`. Open **Client** to follow the two requests for seat A12. Tap a station to inspect its events, scrub the replay, or drag a component onto a station or gap. On touch screens, tap a part and then a station or gap. Test traffic waves in **Servers** and schedule handoffs in **Team**. Use WASD or arrows to select a desk, E to open it and Escape to close. The second route, `/hq`, keeps the legacy arcade and its saved base.
+Open the isometric office at `/`. Open **Client** to follow the two requests for seat A12. Tap a station to inspect its events, scrub the replay, or drag a component onto a station or gap. On touch screens, tap a part and then a station or gap. Test traffic waves in **Servers** and schedule handoffs in **Team**. Use WASD or arrows to select a desk, E to open it and Escape to close. Guild HQ at `/hq` opens the full-screen rooftop base. Existing guild saves keep their coordinates, levels and balances. New guilds start with the three towers spaced apart.
+
+## Guild HQ
+
+Drag to pan, use + or − to zoom and ◎ to recenter. Tap a tower or use the dock (keys 1–3). Drag a building or choose Move and select an empty tile. Positions are cosmetic. Completed upgrades affect live shifts. The guild badge opens the record and reset controls.
+
+Test load runs a fixed-seed rehearsal with no shift rewards or cost. Compare previews the selected tower’s next level. Cut cache or Cut balancer simulates a missing module. Drag the time slider to inspect the surge. Run shift starts the real 60-second defense with server, product and growth controls.
+
+The standalone Foundry build starts at Guild HQ. Choose Office to resume a developer project, or open the file with `#office`. Guild and project saves are separate. In a hosted room, Personal HQ opens in a separate tab and does not share HQ funds or upgrades.
 
 ## Product workshop
 

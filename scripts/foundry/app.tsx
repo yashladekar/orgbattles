@@ -33,6 +33,7 @@ import {
   requests,
 } from "./career";
 import { Team, useTeam, hosted } from "./team";
+import { GuildGame } from "../../src/app/hq/GuildGame";
 import "./style.css";
 import "./office.css";
 const stations = [
@@ -628,7 +629,7 @@ function App() {
   );
   if (!working)
     return (
-      <main className="hq">
+      <main className={hosted ? "hq" : "hq floorGame"}>
         <div className="hud">
           <strong>
             <i>ϟ</i> OrgBattle
@@ -677,6 +678,15 @@ function App() {
             initialDesk={last}
             incident={offline}
           />
+          {hosted ? (
+            <a className="baseLink" target="_blank" rel="noopener" href="#hq">
+              Personal HQ ↗
+            </a>
+          ) : (
+            <button className="baseLink" onClick={() => go("hq")}>
+              ← Guild HQ
+            </button>
+          )}
           <div className="floorTag">
             0{rank + 1}　/　{upgrades[rank]}
           </div>
@@ -1571,4 +1581,25 @@ function App() {
     </main>
   );
 }
-createRoot(document.getElementById("app")!).render(<App />);
+declare const __GUILD_STYLE__: string;
+function go(view: string) {
+  location.hash = view;
+}
+const guild = location.hash === "#hq" || (!hosted && !location.hash);
+if (guild) document.querySelector("style")!.textContent = __GUILD_STYLE__;
+window.addEventListener("hashchange", () => location.reload());
+createRoot(document.getElementById("app")!).render(
+  guild ? (
+    <GuildGame
+      office={
+        hosted ? (
+          <button onClick={() => window.close()}>← Room</button>
+        ) : (
+          <button onClick={() => go("office")}>← Office</button>
+        )
+      }
+    />
+  ) : (
+    <App />
+  ),
+);

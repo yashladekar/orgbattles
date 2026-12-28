@@ -1,5 +1,9 @@
 # PROGRESS.md — Game Decision & Loop Log
 
+## Guild HQ playtest
+
+Replaced the title and fixed canvas dashboard at /hq with a pannable rooftop, contextual controls and a free shift rehearsal. Rehearsals use a separate engine instance. Shift starts and restarts check completed upgrades, and the reward calculation now settles accrued income first. The save format, simulation rules and room protocol are unchanged.
+
 ## Foundry career and shared office
 
 Added four milestones per client, per-request checks, operating cost reviews, XP and visible expansion. The separate optional Node host supports shared designs and presence. Personal saves migrate previous releases. The production game, existing rooms and matchmaking protocol are unchanged.

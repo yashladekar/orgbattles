@@ -12,7 +12,14 @@ const { outputFiles } = await vite("esbuild").build({
   write: false,
   jsx: "automatic",
   minify: true,
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: {
+    "process.env.NODE_ENV": '"production"',
+    __GUILD_STYLE__: JSON.stringify(
+      fs.readFileSync("src/app/globals.css", "utf8") +
+        "\n" +
+        fs.readFileSync("src/app/hq/guild.css", "utf8"),
+    ),
+  },
 });
 const asset = (ext) => outputFiles.find((f) => f.path.endsWith(ext)).text;
 const licenses = ["react", "react-dom"]

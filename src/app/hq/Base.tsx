@@ -1,0 +1,418 @@
+import { useState, useEffect, useRef, type ReactNode } from "react";
+import {
+  getBuildingSpec,
+  getServerLevel,
+  META_SPEC,
+} from "@/registries/buildings";
+import {
+  buildingLevel,
+  leagueFor,
+  upgradeRemainingSec,
+} from "@/meta/metaEngine";
+import type { MetaState } from "@/types";
+import { Island, Skyline } from "./Island";
+import { preview } from "./forecast";
+
+type Props = {
+  meta: MetaState;
+  office: ReactNode;
+  sound: ReactNode;
+  run: () => void;
+  reset: () => void;
+  upgrade: (id: number) => void;
+  move: (id: number, x: number, y: number) => void;
+  blocked: string;
+};
+export function Base({
+  meta,
+  office,
+  sound,
+  run,
+  reset,
+  upgrade,
+  move,
+  blocked,
+}: Props) {
+  const [id, select] = useState<number | null>(null),
+    [moving, moveMode] = useState(false),
+    [zoom, setZoom] = useState(1),
+    [home, center] = useState(0);
+  const [note, tell] = useState("Tap a tower to inspect it · Drag to move");
+  const [test, show] = useState<ReturnType<typeof preview>[]>([]);
+  const [trial, labelTrial] = useState("");
+  const [frame, scrub] = useState(0),
+    [playing, play] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const b = meta.buildings.find((v) => v.id === id),
+    spec = b && getBuildingSpec(b.kind);
+  const def = getServerLevel(buildingLevel(meta, "server"));
+  const next = b && spec?.levels[b.level],
+    remaining = b ? Math.ceil(upgradeRemainingSec(b, meta.lastSeenAt)) : 0;
+  const league = leagueFor(meta),
+    goal = META_SPEC.leagues.find((l) => l.minTrophies > meta.trophies);
+  const need = next ? Math.max(0, Math.ceil(next.cost - meta.cash)) : 0;
+  function clear() {
+    select(null);
+    moveMode(false);
+    play(false);
+    show([]);
+    tell("");
+  }
+  function choose(n: number) {
+    clear();
+    select(n);
+  }
+  function drill(without?: "cache" | "loadBalancer") {
+    const current = preview(meta);
+    if (!current.length) return;
+    labelTrial(
+      without === "cache"
+        ? "No cache"
+        : without === "loadBalancer"
+          ? "No balancer"
+          : next
+            ? spec?.name + " +1"
+            : "",
+    );
+    show([
+      current,
+      without
+        ? preview({
+            ...meta,
+            buildings: meta.buildings.filter((v) => v.kind !== without),
+          })
+        : next
+          ? preview(meta, b)
+          : [],
+    ]);
+    scrub(0);
+    play(true);
+    moveMode(false);
+  }
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setTimeout(() => {
+      if (frame >= Math.max(...test.map((v) => v.length)) - 1) play(false);
+      else scrub(frame + 1);
+    }, 105);
+    return () => clearTimeout(timer);
+  }, [playing, frame, test]);
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (dialog.current?.open) return;
+      if (e.key === "Escape") {
+        if (test.length) {
+          show([]);
+          play(false);
+        } else clear();
+      }
+      if (["1", "2", "3"].includes(e.key)) {
+        const v = meta.buildings[+e.key - 1];
+        if (v) {
+          clear();
+          select(v.id);
+        }
+      }
+      if (moving && b && e.key.startsWith("Arrow")) {
+        e.preventDefault();
+        const x =
+            b.x +
+            Number(e.key === "ArrowRight") -
+            Number(e.key === "ArrowLeft"),
+          y = b.y + Number(e.key === "ArrowDown") - Number(e.key === "ArrowUp");
+        if (!meta.buildings.some((v) => v.x === x && v.y === y))
+          move(b.id, x, y);
+      }
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [meta, b, moving, move, test]);
+  return (
+    <main className="guild">
+      <Skyline />
+      <Island
+        key={home}
+        buildings={meta.buildings}
+        selected={id}
+        moving={moving}
+        zoom={zoom}
+        choose={choose}
+        dismiss={clear}
+        place={(who, x, y) => {
+          if (
+            meta.buildings.some((v) => v.id !== who && v.x === x && v.y === y)
+          ) {
+            tell("Tile occupied · Pick an empty tile");
+            return;
+          }
+          move(who, x, y);
+          moveMode(false);
+          tell("Building moved");
+        }}
+      />
+      <div className="guildName">
+        <button
+          onClick={() => dialog.current?.showModal()}
+          aria-label="Guild record"
+        >
+          <i>★</i>
+          <span>
+            {league.name}
+            <small>
+              {meta.trophies} trophies{" "}
+              {goal
+                ? "· " + (goal.minTrophies - meta.trophies) + " to promote"
+                : ""}
+            </small>
+          </span>
+        </button>
+        {office}
+      </div>
+      <div className="wallet">
+        <div>
+          <i>$</i>
+          <span>
+            {Math.floor(meta.cash).toLocaleString("en-US")}{" "}
+            <small>
+              {meta.cash >= def.cashCap
+                ? "FULL"
+                : "+" + def.incomePerSec + "/s"}
+            </small>
+          </span>
+          <progress value={meta.cash} max={def.cashCap} />
+        </div>
+        <div>
+          <i>♟</i>
+          <span>
+            {meta.users.toLocaleString("en-US")} <small>users</small>
+          </span>
+          <progress value={meta.users} max={def.usersCap} />
+        </div>
+      </div>
+      <div className="camera">
+        {sound}
+        <button
+          aria-label="Zoom in"
+          onClick={() => setZoom(Math.min(2, zoom + 0.2))}
+        >
+          +
+        </button>
+        <button
+          aria-label="Zoom out"
+          onClick={() => setZoom(Math.max(0.45, zoom - 0.2))}
+        >
+          −
+        </button>
+        <button
+          aria-label="Center map"
+          onClick={() => {
+            center(home + 1);
+            setZoom(1);
+          }}
+        >
+          ◎
+        </button>
+      </div>
+      {!test.length && !b && (
+        <div className="launch">
+          <button className="fight" onClick={run}>
+            <strong>⚡ Run shift</strong>
+            <small>Viral surge · 60s</small>
+          </button>
+          <div className="belt">
+            {meta.buildings.map((v) => (
+              <button key={v.id} onClick={() => choose(v.id)}>
+                <i className={v.kind}>
+                  {v.kind === "server" ? "▤" : v.kind === "cache" ? "ϟ" : "⇆"}
+                </i>
+                {v.kind === "loadBalancer"
+                  ? "Balancer"
+                  : v.kind === "server"
+                    ? "Server"
+                    : "Cache"}
+                <small>
+                  {v.upgradeEndsAt
+                    ? "↑ " +
+                      Math.ceil(upgradeRemainingSec(v, meta.lastSeenAt)) +
+                      "s"
+                    : "Lv. " + v.level}
+                </small>
+              </button>
+            ))}
+          </div>
+          <button className="practice" onClick={() => drill()}>
+            ▶ Test load<small>Free rehearsal</small>
+          </button>
+        </div>
+      )}
+      {note && !b && !test.length && <div className="tip">{note}</div>}
+      {b && spec && !test.length && (
+        <div className="command">
+          <button className="x" aria-label="Close selection" onClick={clear}>
+            ×
+          </button>
+          <b>
+            {spec.name} · Lv. {b.level}
+          </b>
+          <p>
+            {moving ? "Tap an empty tile or use arrow keys." : spec.description}
+          </p>
+          <p>
+            {note ||
+              (!moving &&
+                next &&
+                "Capacity " +
+                  Math.round(spec.levels[b.level - 1].capacityMul * 100) +
+                  "% → " +
+                  Math.round(next.capacityMul * 100) +
+                  "%" +
+                  (b.kind === "server"
+                    ? " · Income +$" +
+                      getServerLevel(b.level + 1).incomePerSec +
+                      "/s"
+                    : ""))}
+          </p>
+          <div className="tools">
+            <button
+              onClick={() => {
+                moveMode(!moving);
+                tell("");
+              }}
+            >
+              {moving ? "Done" : "✥ Move"}
+            </button>
+            <button onClick={() => drill()}>
+              {next ? "Compare" : "Test load"}
+            </button>
+            <button
+              className="green"
+              disabled={!next || !!remaining || need > 0}
+              onClick={() => {
+                tell("");
+                upgrade(b.id);
+              }}
+            >
+              {!next
+                ? "Max level"
+                : remaining
+                  ? "Building · " + remaining + "s"
+                  : need
+                    ? next.cost > def.cashCap
+                      ? "Raise server cap"
+                      : "Need $" + need
+                    : "Upgrade $" +
+                      next.cost +
+                      " · " +
+                      next.upgradeTimeSec +
+                      "s"}
+            </button>
+          </div>
+          {remaining > 0 && next && (
+            <progress
+              value={next.upgradeTimeSec - remaining}
+              max={next.upgradeTimeSec}
+            />
+          )}
+        </div>
+      )}
+      {!!test.length && (
+        <div className="command">
+          <button
+            className="x"
+            aria-label="Close test"
+            onClick={() => {
+              show([]);
+              play(false);
+            }}
+          >
+            ×
+          </button>
+          <b>Surge rehearsal · {frame + 1}s</b>
+          <p>Same traffic without player input. No cash or trophies at risk.</p>
+          <div className="tools">
+            <button onClick={() => drill("cache")}>Cut cache</button>
+            <button onClick={() => drill("loadBalancer")}>Cut balancer</button>
+            <button onClick={() => drill()}>
+              {next ? "Test upgrade" : "Restore"}
+            </button>
+          </div>
+          {test.map((samples, i) => {
+            const v = samples[Math.min(frame, samples.length - 1)];
+            return (
+              v && (
+                <div key={i} className="sample">
+                  <strong>{i ? trial : "Current"}</strong>
+                  <span>{v.users} served</span>
+                  <span>Heat {v.heat}</span>
+                  <span>
+                    {v.phase === "running" ? "Trust " + v.trust : v.phase}
+                  </span>
+                </div>
+              )
+            );
+          })}
+          <div className="tools">
+            <button
+              onClick={() => {
+                if (
+                  !playing &&
+                  frame === Math.max(...test.map((v) => v.length)) - 1
+                )
+                  scrub(0);
+                play(!playing);
+              }}
+            >
+              {playing ? "Pause" : "Play"}
+            </button>
+            <input
+              aria-label="Rehearsal time"
+              type="range"
+              min={0}
+              max={Math.max(...test.map((v) => v.length)) - 1}
+              value={frame}
+              onChange={(e) => {
+                play(false);
+                scrub(+e.target.value);
+              }}
+            />
+            <button className="green" onClick={run}>
+              Run shift
+            </button>
+          </div>
+        </div>
+      )}
+      {blocked && <div className="tip">{blocked}</div>}
+      <dialog ref={dialog}>
+        <b>{league.name} · Guild record</b>
+        <p>
+          {meta.shiftWins} wins in {meta.shiftsPlayed} shifts · Best score{" "}
+          {meta.bestScore}
+        </p>
+        <p>
+          Capacity · ${def.cashCap} cash and {def.usersCap} users. Upgrade the
+          server to expand. Tower levels affect shifts. Tile positions are
+          cosmetic.
+        </p>
+        <details>
+          <summary>Reset guild</summary>
+          <p>
+            This permanently clears HQ upgrades and shift history. Office
+            projects stay intact.
+          </p>
+          <button
+            onClick={() => {
+              dialog.current?.close();
+              clear();
+              reset();
+            }}
+          >
+            Erase guild and restart
+          </button>
+        </details>
+        <button className="green" onClick={() => dialog.current?.close()}>
+          Back to base
+        </button>
+      </dialog>
+    </main>
+  );
+}
