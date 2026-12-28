@@ -39,7 +39,7 @@ function team(ch: number): Team {
   };
 }
 const roles: Seat[] = ["Lead", "Developer", "Operations", "QA"];
-export function createHub() {
+export function createHub({ recycleEmpty = false } = {}) {
   const games = new Set<Game>();
   return (input: RequestData, now = Date.now()): ResponseData => {
     const { action, code, role, token } = input;
@@ -50,7 +50,9 @@ export function createHub() {
       }
       for (const t of g.teams)
         for (const [r, m] of t.seats)
-          if (now - m.last > 120000) t.seats.delete(r);
+          if (now - m.last >= 120000) t.seats.delete(r);
+      if (recycleEmpty && g.teams.every((t) => t.seats.size === 0))
+        games.delete(g);
     }
     let game: Game | undefined,
       side: Side = 0;

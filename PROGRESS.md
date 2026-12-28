@@ -123,3 +123,10 @@
 - Added an interactive street scene, buyer group filters, capacity overflow, pricing decisions, shared demand and four-round seasons. Local career play uses a scripted competitor. LAN guild leads submit sealed prices and may withdraw until both sides commit.
 - Market accounting uses the existing product ledger. Local saves without market state begin at round one. No public matchmaking or cross-room standings.
 - Tested segment preferences, capacity limits, paired settlement, permission checks, withdrawal, stale revisions, saved results and season rollover.
+
+## Online matchmaking engine
+
+- Added a server-side queue under `src/studio/matchmaker.ts`. It pairs the oldest active lead on the same project with the next eligible lead. Each side receives a distinct team invitation. Private rooms remain in a separate pool.
+- The caller supplies a private, unique session key for each lead. Repeated searches return the same assignment. Searches expire after 30 seconds without refresh. Matched sessions follow the room's two-minute seat timeout. Cancellation returns an existing assignment if another lead already matched it.
+- Verified 28 Studio tests including seven matchmaking tests covering cancellation, resumption, teammate recruitment, client delivery, sealed pricing and repeated room reuse.
+- This engine is in memory and requires one host. It is not exposed as an HTTP action or a player control yet.
