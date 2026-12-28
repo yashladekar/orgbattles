@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { MetaState } from "@/types";
+import { WarRoom } from "./WarRoom";
 import { Project, projectKey } from "./Project";
 import { Tower } from "./Island";
 import { network } from "./layoutModel";
@@ -22,6 +23,7 @@ export function Battle({
   pay: (n: number) => boolean;
   close: () => void;
 }) {
+  const [live, wars] = useState(false);
   const [editing, edit] = useState(false);
   const [project, deploy] = useState(() => {
     try {
@@ -105,7 +107,24 @@ export function Battle({
           <strong>Guild battle</strong>
           <span>${Math.floor(meta.cash)}</span>
         </header>
-        {editing ? (
+        {live && !frame ? (
+          <WarRoom
+            own={own}
+            cash={meta.cash}
+            pay={pay}
+            back={() => wars(false)}
+            replay={(code) => {
+              const d = readChallenge(code)!;
+              reset();
+              mark(true);
+              load(d.m);
+              protect(d.tools);
+              pick(d.mask);
+              freeze(d.m);
+              show(playBattle(d.m, d.mask, d.tools));
+            }}
+          />
+        ) : editing ? (
           <Project
             live={project}
             back={() => edit(false)}
@@ -133,6 +152,9 @@ export function Battle({
                   </button>
                   <button onClick={() => scout(-1)}>Defend</button>
                   <button onClick={() => edit(true)}>Build project</button>
+                  {location.protocol !== "file:" && (
+                    <button onClick={() => wars(true)}>Live wars</button>
+                  )}
                 </>
               )}
             </div>
@@ -235,7 +257,7 @@ export function Battle({
                         if (friend) scout(0);
                       }}
                     >
-                      Back to scouting
+                      {live ? "Back to war" : "Back to scouting"}
                     </button>{" "}
                     <button onClick={() => seek(0)}>Replay free</button>
                   </>

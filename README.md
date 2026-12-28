@@ -13,6 +13,14 @@ First visit opens **Guide**. Each step can open the relevant activity. Reopen it
 - **Challenge a friend** shares a snapshot code consisting of tower levels and locations, the protection choices, and any replay events. The receiver can load a defense, run an attack and send back the replay code. This is asynchronous, unranked and separate from hosted Guild match. No cash or rewards transfer between players.
 - The attacker earns one star for 60% peak heat or trust at 90 or below at the end, two for 85% peak heat or final trust at 70 or below, three for a complete outage. Otherwise the defense concedes zero. Scores measure the simulated outcome of the round.
 
+### Live wars and Free build
+
+Open **Build project → Free build**. Drag in parts, fit matching libraries and tap two stations to toggle a directed link. Select a station and an empty tile to move it. Each connected path must start at Client, include API and end at Database. Trace branches individually. Cache before Database, Index before Search and Queue before Checkout each guard their workload only when every relevant path includes that part upstream. Deploy up to two. The 12-tile board allows one of each of eight components. The diagram stays in local storage. Only its resulting perk protections enter the battle snapshot.
+
+Build with `node scripts/foundry.mjs` and run `node build/OrgBattle-Room.cjs --lan` on one trusted development machine. Append `#hq` to its printed LAN link. The Next app also supports a single Node host with `ORGBATTLES_LAN=1`. Open **Battle → Live wars**. Use different browser profiles for opposing guilds, or share the private team key for joint control. The first guild to queue locks its HQ layout. The host matches the next available guild, conceals unanswered orders and scores up to three unique event combinations per side. High total stars wins, ties draw. Orders close after 24 hours. Waiting entries expire after 30 seconds without polling.
+
+Use a single process with writable storage. The host stores wars and confidential guild keys in `~/.orgbattle-dev/wars.json` or the directory set by `ORGBATTLE_WAR_DIR`. Restart on the same origin and reopen the new link to resume. The latest ten results appear in game. This is a trusted development pool. HQ funds and tower levels are client-managed. Do not expose this host directly to the public internet.
+
 ### Managing the roof
 
 Drag to pan, use + or − to zoom and ◎ to recenter. Tap a tower or use the dock (keys 1–3). Drag a building or choose Move and select an empty tile. Use **Test last move** to compare the two layouts under identical traffic or **Undo move** to restore the previous position. The guild badge opens the record and reset controls.

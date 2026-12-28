@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Blueprint } from "./Blueprint";
 import { perks } from "./battleModel";
 export const projectKey = "orgbattle.store.v1";
 const sections = ["Storefront", "API", "Search", "Checkout", "Database"];
@@ -20,6 +21,7 @@ export function Project({
   deploy: (n: number) => void;
   back: () => void;
 }) {
+  const [free, change] = useState(false);
   const [route, build] = useState<number[]>(live ? [0, 1, 2, 3, 4] : []);
   const [installed, install] = useState(live ? 31 : 0);
   const [tools, fit] = useState(live);
@@ -81,10 +83,12 @@ export function Project({
     }
     pass(false);
   }
+  if (free) return <Blueprint back={() => change(false)} deploy={deploy} />;
   return (
     <div className="workbench">
       <div className="scout">
         <strong>Storefront · Developer</strong>
+        <button onClick={() => change(true)}>Free build</button>
         <button onClick={back}>← Battle</button>
       </div>
       <p>{pos < 0 ? msg : trace[pos]}</p>

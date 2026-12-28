@@ -22,6 +22,7 @@ import {
 import { clearMeta, loadMeta, saveMeta } from "@/persistence/metaStore";
 import { LocalLoop } from "@/network/LocalLoop";
 import { SoundEngine } from "@/audio/SoundEngine";
+import { graphKey } from "./architecture";
 import { projectKey } from "./Project";
 import { RouteRoom } from "./RouteRoom";
 import { Skyline } from "./Island";
@@ -318,6 +319,7 @@ export function GuildGame({ office }: { office: ReactNode }) {
           clearMeta();
           try {
             localStorage.removeItem(projectKey);
+            localStorage.removeItem(graphKey);
           } catch {}
           commitMeta(freshGuild(Date.now()));
           setShiftBlocked(false);

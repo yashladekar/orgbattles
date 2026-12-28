@@ -1,3 +1,4 @@
+import { handleWar } from "../../src/studio/wars";
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
 import { networkInterfaces } from "node:os";
@@ -28,11 +29,12 @@ const wins = [0, 0, 0, 0];
 const server = createServer(async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Referrer-Policy", "same-origin");
-  if (req.url !== path) {
+  const war = req.url === path + "/wars";
+  if (req.url !== path && !war) {
     res.writeHead(404).end();
     return;
   }
-  if (req.method === "GET") {
+  if (req.method === "GET" && !war) {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.end(OFFICE_HTML);
     return;
@@ -50,6 +52,12 @@ const server = createServer(async (req, res) => {
     for await (const buf of req) {
       raw += buf;
       if (raw.length > 12000) throw Error();
+    }
+    if (war) {
+      const result = handleWar(JSON.parse(raw));
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify(result));
+      return;
     }
     const { id, desk, job, graph, rush, revision, stage, shipped } =
       JSON.parse(raw);

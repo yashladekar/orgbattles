@@ -357,13 +357,13 @@ export function Base({
             ],
             [
               "Build your defense",
-              "In Battle, choose Build project. Connect the storefront to its database, add libraries and trace an order. Deploy it, then use Defend to test it for free.",
+              "Choose Battle → Build project. Follow the guided shop or choose Free build to connect your own paths. Fit libraries, deploy and test in Defend for free.",
               "Open battle",
               () => openBattle(true),
             ],
             [
               "Challenge a rival",
-              "Find rival cycles practice projects. Spend HQ cash on up to two events. A full breach earns three stars. Share a defense code to play a friend asynchronously.",
+              "Find rival cycles practice projects. Pick up to two events and spend HQ cash. Share a code for a friend challenge. On a multiplayer host, Live wars pairs guilds for three rounds.",
               "Scout rivals",
               () => openBattle(true),
             ],
