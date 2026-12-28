@@ -2,7 +2,7 @@
 
 ## Isometric office · Foundry development build
 
-The standalone sandbox reuses the Studio office with seven stations, walking, outage indicators and a trophy for each distinct delivered brief. Drafts, releases and simulated incident changes are session-only. No multiplayer, account, protocol or simulation rules changed.
+The standalone sandbox reuses the Studio office with seven stations, walking, outage indicators and a trophy for each distinct delivered brief. The follow-up playtest added local browser saves for drafts, load settings and releases. A valid rejection now has an explicit pass label. A failed retry, late translation and unsafe delivery have separate explanations. Cached lookups bypass search capacity. Multiplayer and account state are unchanged.
 
 ## Locked Decisions
 - Renderer / Stack: Next.js (App Router) + React + TypeScript + HTML5 Canvas 2D (PixiJS/Phaser as future upgrade path)

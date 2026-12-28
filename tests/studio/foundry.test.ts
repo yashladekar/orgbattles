@@ -98,3 +98,73 @@ it("returns the highest-rated inventory item on both live and cached searches", 
   expect(events.filter((e) => e.msg.startsWith("Gel pen"))).toHaveLength(2);
   expect(events.filter((e) => e.msg.startsWith("Daypack"))).toHaveLength(2);
 });
+
+it("distinguishes a correct rejection from a rejected retry", () => {
+  const wave = run(
+    ["api", "queue", "worker", "auth", "lock", "db", "notify", "reply"],
+    0,
+    true,
+  );
+  expect(wave.customers[1]).toMatchObject({
+    ok: true,
+    result: "Seat unavailable",
+  });
+  expect(wave.customers[7]).toMatchObject({
+    ok: false,
+    result: "Retry needs receipt",
+  });
+});
+
+it("reports late translation separately from an unprotected message", () => {
+  const wrong = run(
+    ["api", "auth", "gate", "encrypt", "notify", "translate", "reply"],
+    1,
+  );
+  expect(wrong.customers[0].result).toBe("Sent before translation");
+  expect(wrong.customers[2]).toMatchObject({
+    ok: true,
+    result: "Guest blocked",
+  });
+  expect(
+    run(["api", "auth", "gate", "translate", "notify", "reply"], 1).customers[0]
+      .result,
+  ).toBe("Unsafe delivery");
+});
+
+it("supports all four rush contracts with their starter layouts and inserted parts", () => {
+  const fixes: [Kind, Kind][][] = [
+    [
+      ["auth", "lock"],
+      ["api", "queue"],
+      ["auth", "receipt"],
+      ["queue", "worker"],
+    ],
+    [["gate", "translate"]],
+    [
+      ["api", "cache"],
+      ["api", "queue"],
+    ],
+    [
+      ["gate", "encrypt"],
+      ["api", "queue"],
+    ],
+  ];
+  fixes.forEach((steps, i) => {
+    let g = layout(starterKinds[i]);
+    for (const [after, k] of steps) {
+      const a = g.nodes.find((n) => n.k === after)!;
+      const e = g.edges.find(([id]) => id === a.id)!;
+      const b = g.nodes.find((n) => n.id === e[1])!;
+      g = insert(g, [k], (a.x + b.x) / 2, (a.y + b.y) / 2, e);
+    }
+    const wave = simulate(g, i, true).at(-1)!;
+    expect(wave.passed).toBe(8);
+    expect(wave.customers.every((c) => c.ok)).toBe(true);
+  });
+});
+
+it("never consumes search capacity on a cache hit", () => {
+  const result = run(["api", "cache", "search", "rank", "reply"], 2);
+  expect(result.hits).toBe(2);
+  expect(result.customers.every((c) => c.ok)).toBe(true);
+});

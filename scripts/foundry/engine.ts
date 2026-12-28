@@ -237,6 +237,7 @@ type Request = {
   flags: Set<string>;
   result: string;
   done: boolean;
+  ok?: boolean;
 };
 export type Event = {
   id: number;
@@ -253,6 +254,7 @@ export type Frame = {
     result: string;
     at: number;
     done: boolean;
+    ok?: boolean;
   }[];
   sales: number;
   alerts: number;
@@ -315,6 +317,7 @@ export function simulate(g: Graph, job: number, rush = false) {
       const finish = (ok: boolean, msg: string) => {
         note(msg, !ok);
         q.done = true;
+        q.ok = ok;
         if (ok) passed++;
         else errors++;
       };
@@ -337,7 +340,11 @@ export function simulate(g: Graph, job: number, rush = false) {
         q.from = q.at;
         continue;
       }
-      if (["db", "file", "pay", "search"].includes(n.k) && visitsHere >= 2) {
+      if (n.k === "search" && has("hit")) used.set(q.at, visitsHere);
+      else if (
+        ["db", "file", "pay", "search"].includes(n.k) &&
+        visitsHere >= 2
+      ) {
         finish(false, "Overloaded");
         continue;
       }
@@ -380,7 +387,9 @@ export function simulate(g: Graph, job: number, rush = false) {
                 locks.get(q.key) !== q.name &&
                 !has("written") &&
                 !paid.has(order),
-              "Seat unavailable",
+              locks.get(q.key) === q.name
+                ? "Retry needs receipt"
+                : "Seat unavailable",
             );
             break;
           }
@@ -445,8 +454,7 @@ export function simulate(g: Graph, job: number, rush = false) {
           alerts++;
           if (
             q.guest ||
-            (job === 1 &&
-              (!has("allowed") || !has("secure") || !has("translated"))) ||
+            (job === 1 && (!has("allowed") || !has("secure"))) ||
             (job === 3 && !has("stored"))
           )
             f.add("leaked");
@@ -456,6 +464,7 @@ export function simulate(g: Graph, job: number, rush = false) {
           if (has("secure") && has("translated") && !has("leaked"))
             skills.add("Private translation");
           f.add("sent");
+          if (job === 1 && !has("translated")) f.add("wrongLanguage");
           note("Alert sent");
           break;
         case "search":
@@ -538,6 +547,7 @@ export function simulate(g: Graph, job: number, rush = false) {
               has("allowed") &&
                 has("sent") &&
                 has("translated") &&
+                !has("wrongLanguage") &&
                 has("secure"),
               has("ranked") && (q.id < 2 || has("hit")),
               has("stored") && has("allowed") && has("sent"),
@@ -559,7 +569,9 @@ export function simulate(g: Graph, job: number, rush = false) {
                 ? "Unsafe delivery"
                 : [
                     "Unreserved sale",
-                    "Incomplete message",
+                    has("wrongLanguage")
+                      ? "Sent before translation"
+                      : "Incomplete message",
                     "Missing rank or cache",
                     "Missing file or alert",
                   ][job],
@@ -584,6 +596,7 @@ export function simulate(g: Graph, job: number, rush = false) {
         result: q.result,
         at: q.done ? q.at : q.from,
         done: q.done,
+        ok: q.ok,
       })),
       sales: paid.size,
       alerts,

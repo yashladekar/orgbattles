@@ -350,3 +350,90 @@ body:has(.bench) {
 .bench header .home:hover {
   color: white;
 }
+.coach {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  background: #fff9e8;
+  color: #4e392b;
+  border: 1px solid #d7b58a;
+  border-radius: 12px;
+  padding: 7px 12px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+.coach button {
+  background: #116653;
+  color: white;
+  white-space: nowrap;
+}
+.coach button:hover {
+  background: #208368;
+}
+.bench .bar,
+.bench .guide {
+  flex-wrap: wrap;
+}
+.bench .shelf button:focus-visible {
+  outline-offset: -3px;
+}
+.bench .port:before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+}
+@media (max-width: 1000px) {
+  .bench .board.fit .gap {
+    width: 25px;
+    height: 25px;
+    font-size: 16px;
+  }
+  .bench .board.fit .port {
+    width: 15px;
+    height: 15px;
+    right: -6px;
+  }
+  .bench .actions {
+    flex-wrap: wrap;
+  }
+  .bench .actions select {
+    min-width: 125px;
+  }
+  .hq .desk {
+    min-height: 25px;
+  }
+  .hq .desk:after {
+    height: 7vw;
+  }
+}
+.bench .suggested {
+  outline: 3px solid #ffd55b;
+  outline-offset: -2px;
+  box-shadow: 0 0 12px #ffb43b88;
+}
+.bench .gap.suggested {
+  background: #ffd55b;
+  color: #342034;
+}
+.coach span {
+  min-width: 0;
+}
+.coach button {
+  flex-shrink: 0;
+}
+@media (max-width: 480px) {
+  .bench .bar:first-child small {
+    flex-basis: 100%;
+  }
+  .bench .bar:first-child {
+    gap: 3px;
+  }
+  .bench .bar:first-child button {
+    padding: 6px 4px;
+  }
+  .bench .guide span {
+    min-width: 0;
+  }
+}

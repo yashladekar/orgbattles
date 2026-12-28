@@ -23,6 +23,7 @@ import {
   type Part,
 } from "./engine";
 import { Office } from "../../src/studio/Office";
+import { loadProgress, saveKey } from "./progress";
 import "./style.css";
 import "./office.css";
 const stations = [
@@ -176,13 +177,19 @@ type Drag = {
   keys?: Kind[];
 };
 function App() {
-  const drafts = useRef<Record<number, Graph>>({});
+  const [initial] = useState(loadProgress);
+  const [saving, canSave] = useState(initial.available);
+  const drafts = useRef({ ...initial.progress.drafts });
+  const loads = useRef({ ...initial.progress.rush });
+  const undoByJob = useRef<Record<number, Graph[]>>({});
   const [trace, follow] = useState<number | null>(null);
   const [fit, adjust] = useState(true);
-  const [job, choose] = useState(0),
-    [g, set] = useState(() => layout(starterKinds[0])),
+  const [job, choose] = useState(initial.progress.job),
+    [g, set] = useState(
+      () => initial.progress.drafts[job] ?? layout(starterKinds[job]),
+    ),
     [history, remember] = useState<Graph[]>([]);
-  const [rush, stress] = useState(false),
+  const [rush, stress] = useState(initial.progress.rush[job] ?? false),
     [paused, pause] = useState(false),
     [tick, seek] = useState(0);
   const [picked, pick] = useState<Kind[]>([]),
@@ -229,6 +236,7 @@ function App() {
     pause(false);
   }
   function change(next: Graph) {
+    help(false);
     remember([...history.slice(-29), g]);
     set(next);
     reset();
@@ -381,6 +389,55 @@ function App() {
         : "") + "Tap a gold + to insert, or tap the grid to place.",
     );
   }
+  const pass = end.passed === end.customers.length;
+  const failure = end.customers.find((c) => c.ok === false);
+  const outcomes = end.customers.map((c) => c.result);
+  const cause =
+    [
+      "Add a gateway",
+      "Open output",
+      "Double booking",
+      "Overloaded",
+      "Retry needs receipt",
+      "Sent before translation",
+    ].find((m) => outcomes.includes(m)) ?? failure?.result;
+  const offline = g.nodes.some((n) => n.off);
+  const suggested: [Kind, Kind] | undefined =
+    cause === "Overloaded"
+      ? ["queue", "api"]
+      : cause === "Retry needs receipt"
+        ? ["receipt", "auth"]
+        : cause === "Timed out"
+          ? ["worker", "queue"]
+          : cause === "Double booking"
+            ? ["lock", "auth"]
+            : cause === "Sent before translation"
+              ? ["translate", "gate"]
+              : cause === "Missing rank or cache"
+                ? ["cache", "api"]
+                : cause === "Unsafe delivery" && job === 3
+                  ? ["encrypt", "gate"]
+                  : undefined;
+  const target =
+    suggested &&
+    !offline &&
+    !g.nodes.some((n) => n.k === suggested[0]) &&
+    g.edges.some(([id]) => get(id).k === suggested[1])
+      ? suggested
+      : undefined;
+  const tip = target
+    ? `Find ${catalog[target[0]][0]} in Parts, then tap the highlighted + after ${catalog[target[1]][0]}.`
+    : cause === "Timed out"
+      ? "Reduce delays. A Worker after Queue can finish a slow request in the background."
+      : cause === "Overloaded"
+        ? "A service can handle two requests per tick. Put Queue before the bottleneck."
+        : cause === "Retry needs receipt"
+          ? "Asha retries a lost confirmation. Put Receipt between Identity and Seat lock."
+          : cause === "Open output"
+            ? "Tap the round output on the unfinished step, then tap the destination."
+            : cause === "Add a gateway"
+              ? "Place a Gateway on the grid first, or choose Starter to restore the initial workflow."
+              : briefs[job][2];
   const guide =
     message ||
     (from !== null
@@ -391,20 +448,40 @@ function App() {
           ? catalog[active.k][3]
           : picked.length
             ? catalog[picked[0]][3]
-            : "Drag a component onto + or the grid. Connect from the round output to another block.");
-  const pass = end.passed === end.customers.length;
+            : pass
+              ? "Wave complete. Correctly rejected requests count as passes."
+              : !g.nodes.length
+                ? "Start with Gateway. Tap a part, then tap the grid."
+                : "Tap a part, then a + to insert it. Dragging works too. Use Hint if you get stuck.");
+
   const [desk, visit] = useState(-1);
   const [last, stand] = useState(-1);
-  const [shipped, deliver] = useState<Record<number, Graph>>({});
+  const [shipped, deliver] = useState(initial.progress.shipped);
+  useEffect(() => {
+    if (!saving) return;
+    try {
+      localStorage.setItem(
+        saveKey,
+        JSON.stringify({
+          job,
+          drafts: { ...drafts.current, [job]: g },
+          shipped,
+          rush: { ...loads.current, [job]: rush },
+        }),
+      );
+    } catch {
+      queueMicrotask(() => canSave(false));
+    }
+  }, [job, g, shipped, rush, saving]);
   const panel = useRef<HTMLDialogElement>(null);
   const working = desk === 1 || desk === 4;
-  const offline = g.nodes.some((n) => n.off);
-  const released = pass && shipped[job] === g;
+  const released = pass && JSON.stringify(shipped[job]) === JSON.stringify(g);
   const next = offline ? 3 : !pass ? 1 : released ? 0 : 5;
   function open(i: number) {
     clear();
     section(i === 4);
     search("");
+    help(false);
     stand(i);
     visit(i);
     if (i === 2) {
@@ -414,12 +491,16 @@ function App() {
   }
   function switchJob(i: number) {
     drafts.current[job] = g;
+    loads.current[job] = rush;
+    undoByJob.current[job] = history;
+    search("");
+    section(false);
     choose(i);
     set(drafts.current[i] ?? layout(starterKinds[i]));
-    remember([]);
+    remember(undoByJob.current[i] ?? []);
     reset();
     help(false);
-    stress(false);
+    stress(loads.current[i] ?? false);
   }
   useEffect(() => {
     if (desk >= 0 && !working) panel.current?.showModal();
@@ -435,6 +516,8 @@ function App() {
     window.addEventListener("keydown", back);
     return () => window.removeEventListener("keydown", back);
   }, [desk, working]);
+  const verdict = (c: (typeof frame.customers)[number]) =>
+    (c.done ? (c.ok ? "✓ Pass · " : "✕ Fail · ") : "") + c.result;
   const score = (
     <b>
       {end.passed}/{end.customers.length} passed
@@ -462,6 +545,11 @@ function App() {
             ★ {count} / {briefs.length}
           </button>
         </div>
+        {!saving && (
+          <p role="status">
+            Local save unavailable. This session lasts until reload.
+          </p>
+        )}
         <div className="room">
           <Office
             plan={{
@@ -504,7 +592,7 @@ function App() {
               {offline
                 ? "A component is offline. Check the server rack."
                 : released
-                  ? "Your release is in the portfolio. Pick your next client."
+                  ? "Your release is in the portfolio. Revisit a client or try another project."
                   : pass
                     ? "All customers passed this wave. Review the release at Delivery."
                     : briefs[job][1]}
@@ -547,8 +635,8 @@ function App() {
                   }}
                 >
                   <b>
-                    0{i + 1}　{name}{" "}
-                    {i === job ? "· Current" : shipped[i] ? "★" : ""}
+                    0{i + 1}　{name} {shipped[i] ? "★ " : ""}
+                    {i === job ? "· Current" : ""}
                   </b>
                   <span>{goal}</span>
                 </button>
@@ -569,13 +657,13 @@ function App() {
                       pause(true);
                       follow(i);
                       focus(c.at < 1 ? null : c.at);
-                      say(c.name + " · " + c.result);
+                      say(c.name + " · " + verdict(c));
                     }}
                   >
                     <b>
                       {c.name} · {c.key}
                     </b>
-                    <span>{c.result} ↗</span>
+                    <span>{verdict(c)} ↗</span>
                   </button>
                 ))}
                 <button className="go" onClick={() => pause(!paused)}>
@@ -651,7 +739,9 @@ function App() {
                   {count
                     ? "Inspect a shipped design. Your draft stays at Build."
                     : "Pass a test wave and visit Delivery to earn your first trophy."}{" "}
-                  Releases last until you reload.
+                  {saving
+                    ? "Saved in this browser."
+                    : "Storage unavailable. Keep this tab open."}
                 </p>
                 {Object.entries(shipped).map(([id, copy]) => (
                   <div className="proof" key={id}>
@@ -702,7 +792,12 @@ function App() {
                   </div>
                 ))}
                 <button className="go" onClick={() => open(count ? 0 : 1)}>
-                  {count ? "Client projects" : "Build"} →
+                  {count === briefs.length
+                    ? "All shipped · Revisit projects"
+                    : count
+                      ? "Client projects"
+                      : "Build"}{" "}
+                  →
                 </button>
               </>
             )}
@@ -742,10 +837,26 @@ function App() {
         <div>
           <small>CLIENT BRIEF　 /　 0{job + 1}</small>
           <h1>{briefs[job][0]}</h1>
-          <p>{hint ? briefs[job][2] : briefs[job][1]}</p>
+          <p>{hint ? tip : briefs[job][1]}</p>
         </div>
         <div className="actions">
-          <button onClick={() => help(!hint)}>{hint ? "Brief" : "Hint"}</button>
+          <button
+            onClick={() => {
+              help(!hint);
+              if (!hint && target) {
+                section(false);
+                search("");
+                clear();
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector(".part.suggested")
+                    ?.scrollIntoView({ block: "nearest", inline: "center" }),
+                );
+              }
+            }}
+          >
+            {hint ? "Brief" : "Hint"}
+          </button>
           <select
             aria-label="Scenario"
             value={job}
@@ -758,6 +869,37 @@ function App() {
             ))}
           </select>
         </div>
+      </div>
+      <div className="coach">
+        <span role="status">
+          {offline
+            ? "A component is offline. Repair it before delivery."
+            : released
+              ? "Already shipped · Choose your next project."
+              : pass
+                ? "All checks passed · Ready for delivery."
+                : cause === "Double booking"
+                  ? "A12 was written twice. Reserve the seat before saving it."
+                  : cause === "Sent before translation"
+                    ? "Members received the wrong language. Translate before Notify."
+                    : cause === "Missing rank or cache"
+                      ? "Repeat searches are doing the same work twice."
+                      : cause === "Unsafe delivery"
+                        ? "Check who can access the data and when it is protected."
+                        : cause}
+        </span>
+        <button
+          onClick={() => open(offline ? 3 : pass ? (released ? 0 : 5) : 2)}
+        >
+          {offline
+            ? "Servers"
+            : pass
+              ? released
+                ? "Clients"
+                : "Delivery"
+              : "Test lab"}{" "}
+          →
+        </button>
       </div>
       <div className="workspace">
         <aside>
@@ -778,14 +920,28 @@ function App() {
             />
           )}
           <div className="shelf">
+            {!tab &&
+              !items.some((k) =>
+                catalog[k][0]
+                  .toLowerCase()
+                  .includes(query.trim().toLowerCase()),
+              ) && (
+                <button onClick={() => search("")}>
+                  No matches · Show all parts
+                </button>
+              )}
             {!tab ? (
               items
                 .filter((k) =>
-                  catalog[k][0].toLowerCase().includes(query.toLowerCase()),
+                  catalog[k][0]
+                    .toLowerCase()
+                    .includes(query.trim().toLowerCase()),
                 )
                 .map((k) => (
                   <button
-                    className="part"
+                    className={
+                      hint && target?.[0] === k ? "part suggested" : "part"
+                    }
                     key={k}
                     title={catalog[k][3] + " $" + catalog[k][2] + "/mo"}
                     aria-pressed={picked.length === 1 && picked[0] === k}
@@ -976,7 +1132,9 @@ function App() {
                     data-gap={i}
                     aria-label={"Insert after " + catalog[get(e[0]).k][0]}
                     className={
-                      "gap " + (picked.length || drag?.keys ? "gold" : "")
+                      "gap " +
+                      (picked.length || drag?.keys ? "gold" : "") +
+                      (hint && target?.[1] === get(e[0]).k ? " suggested" : "")
                     }
                     style={{ left: x / 9 + "%", top: y / 4.6 + "%" }}
                     onClick={() => {
@@ -1121,7 +1279,7 @@ function App() {
                 reset();
               }}
             >
-              ↻
+              ↻ Replay
             </button>
             <button
               onClick={() => {
@@ -1162,12 +1320,12 @@ function App() {
                   pause(true);
                   follow(trace === i ? null : i);
                   focus(c.at < 1 ? null : c.at);
-                  say(c.name + " · " + c.result);
+                  say(c.name + " · " + verdict(c));
                 }}
               >
                 <i style={{ background: buyers[i] }} />
                 {c.name} · {c.key}
-                <em>{c.result}</em>
+                <em>{verdict(c)}</em>
               </button>
             ))}
           </div>
@@ -1227,18 +1385,8 @@ function App() {
           )}
           <div className="statusLine">
             {pass
-              ? "All cases passed. Try rush traffic or disconnect a service."
-              : (end.customers.find((c) =>
-                  [
-                    "Double booking",
-                    "Unsafe delivery",
-                    "Overloaded",
-                    "Open output",
-                    "Timed out",
-                  ].includes(c.result),
-                )?.result ??
-                end.events.find((e) => e.bad)?.msg ??
-                "Inspect failed requests.")}
+              ? "All cases passed. Review Delivery or try a different load."
+              : cause}
           </div>
         </section>
       </div>
