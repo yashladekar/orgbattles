@@ -30,6 +30,22 @@ Run `node scripts/foundry.mjs` after installing project dependencies. Open `buil
 - To reuse a chain, select its first part, choose **Package**, then select its last part and name it. Gateway, Balancer and Response are boundaries. Open Library and insert the package like a part. Each copy expands into editable modules with its own costs. The last 12 packages use browser storage when available. Drafts, the selected project, load per project and portfolio also save in browser storage. Keep the same file path and browser profile. If storage is blocked or the existing save is invalid, the game warns you and keeps changes in memory. Undo history survives changing clients in the current tab only.
 - Team messages, Shop search and File delivery have different acceptance tests. Detection recognizes modeled capabilities when their operations run. This is a deterministic teaching model. Customer patience, retries, capacity, authorization, payments and encryption are simulated. Build and upkeep figures are estimates, independent of guild accounts.
 
+### Career and office expansion
+
+Each of the four clients has a launch, change request, peak test and cost review. Ship at Delivery, then take the next contract in Portfolio or pick the client again. A passing wave can still miss the client requirement. The cost panel explains monthly support estimates. Unused components add $5 each, peak failures add $3 each and timeouts add another $2 each. The final review uses upkeep plus support. These are simulation estimates and never debit a real account.
+
+A first delivery grants 100 XP and each newly demonstrated skill adds 20 XP. Every 250 XP earns a level. At 1, 3 and 6 completed contracts the studio gains monitoring hardware, a review terrace and a second expansion. The personal profile saves locally. Existing portfolio entries count as launches. Keep the file location and browser profile stable.
+
+### Private development rooms
+
+Build with `node scripts/foundry.mjs`. Run `node build/OrgBattle-Room.cjs` for a local room. To invite other devices on the same trusted network use `node build/OrgBattle-Room.cjs --lan` and share the printed LAN link privately. The host needs Node.js 22 or newer. Guests need a browser. A second browser profile works for local testing.
+
+- Up to eight developers can join. Each sees teammates and their current desks. Select the same client at Clients. The dark strip tracks that client's shared contract. The personal brief and portfolio remain separate.
+- Build or revise the workflow and choose Share design. A teammate can Load team design, run tests, make changes and hand it back or Ship for team. Undo restores the previous local draft. A stale revision cannot overwrite the latest share.
+- The host checks the active contract. The person shipping and the last teammate to share the same unchanged graph earn room credit. Shared deliveries expand the room office. Room credit belongs to the current page session. Personal Delivery and XP remain browser-local.
+- Each room is an in-memory development session over HTTP. There are no accounts or public matchmaking. Keep the invitation private and use only on a trusted LAN. Stop with Ctrl+C. Restarting discards the shared boards and creates a new invitation.
+
+
 ## Local matchmaking preview
 
 After installing the project dependencies, run `node scripts/match-dev.mjs` and open `build/OrgBattle-Match-Dev.html` in a browser. The preview uses a single local queue and three switchable seats. It makes no network requests. Reloading or resetting clears the session.

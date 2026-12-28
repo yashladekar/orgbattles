@@ -23,3 +23,16 @@ fs.writeFileSync(
   "build/OrgBattle-Foundry.html",
   `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'"><title>OrgBattle • Foundry</title><!--${licenses}--><style>${asset(".css")}</style><div id="app"></div><script>${asset(".js").replace(/<\/script/gi, "<\\/script")}</script></html>`,
 );
+
+// The optional room host embeds the same client. The offline file stays network-free.
+const html = fs
+  .readFileSync("build/OrgBattle-Foundry.html", "utf8")
+  .replace("connect-src 'none'", "connect-src 'self'")
+  .replace('<html lang="en">', '<html lang="en" data-room="yes">');
+await vite("esbuild").build({
+  entryPoints: ["scripts/foundry/host.ts"],
+  outfile: "build/OrgBattle-Room.cjs",
+  platform: "node",
+  bundle: true,
+  define: { OFFICE_HTML: JSON.stringify(html) },
+});

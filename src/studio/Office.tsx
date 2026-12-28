@@ -233,6 +233,8 @@ export function Office({
   open,
   next,
   foundry = false,
+  tier = 0,
+  peers = [],
   labels = desks,
   initialDesk = -1,
   incident = false,
@@ -242,6 +244,8 @@ export function Office({
   open: (i: number) => void;
   next: number;
   foundry?: boolean;
+  tier?: number;
+  peers?: { id: string; desk: number }[];
   labels?: string[];
   initialDesk?: number;
   incident?: boolean;
@@ -537,6 +541,64 @@ export function Office({
             shirt="#8a5bbe"
           />
         )}
+        {tier >= 2 &&
+          [1, -1].slice(0, tier - 1).map((side) => (
+            <g key={side} transform={`translate(${550 + side * 354} 526)`}>
+              <Box
+                w={122}
+                h={23}
+                top="#ffcf92"
+                left="#a96053"
+                right="#623959"
+              />
+              <Box w={76} h={26} top="#68b8a5" left="#4d7369" right="#356260" />
+              <Box w={46} h={48} top="#ffe7a5" left="#bf775b" right="#7b434a" />
+              <Worker x={-46} y={-32} shirt="#b588ff" />
+              <Worker x={46} y={-32} shirt="#62cfde" />
+              <Plant x={0} y={-51} />
+            </g>
+          ))}
+        {tier > 0 && (
+          <g transform="translate(563 226)">
+            <Box w={31} h={25} top="#ffd478" />
+            <rect
+              x="-38"
+              y="-63"
+              width="76"
+              height="42"
+              rx="6"
+              fill="#2a324f"
+            />
+            <path
+              d="M-31-32l12-8 10 4 12-16 13 12 15-13"
+              stroke="#6ff4cf"
+              strokeWidth="4"
+              fill="none"
+            />
+          </g>
+        )}
+        {peers.map((peer, i) => {
+          const [x, y] = sites[peer.desk] ?? [535, 346];
+          return (
+            <g
+              key={peer.id}
+              transform={`translate(${x + (x > 550 ? -50 : 50) + (i % 3) * 26} ${y + 40 + Math.floor(i / 3) * 32})`}
+            >
+              <Worker x={0} y={0} shirt="#55dbed" />
+              <rect
+                x="-25"
+                y="-90"
+                width="50"
+                height="22"
+                rx="6"
+                fill="#183855"
+              />
+              <text textAnchor="middle" y="-74" fill="white" fontSize="17">
+                {peer.id.slice(0, 3)}
+              </text>
+            </g>
+          );
+        })}
         <Worker x={at[0]} y={at[1]} player shirt="#ffd454" />
       </svg>
       {labels.map((label, i) => (

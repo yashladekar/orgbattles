@@ -1,5 +1,9 @@
 # PROGRESS.md — Game Decision & Loop Log
 
+## Foundry career and shared office
+
+Added four milestones per client, per-request checks, operating cost reviews, XP and visible expansion. The separate optional Node host supports shared designs and presence. Personal saves migrate previous releases. The production game, existing rooms and matchmaking protocol are unchanged.
+
 ## Isometric office · Foundry development build
 
 The standalone sandbox reuses the Studio office with seven stations, walking, outage indicators and a trophy for each distinct delivered brief. The follow-up playtest added local browser saves for drafts, load settings and releases. A valid rejection now has an explicit pass label. A failed retry, late translation and unsafe delivery have separate explanations. Cached lookups bypass search capacity. Multiplayer and account state are unchanged.

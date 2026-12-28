@@ -24,6 +24,15 @@ import {
 } from "./engine";
 import { Office } from "../../src/studio/Office";
 import { loadProgress, saveKey } from "./progress";
+import {
+  career,
+  inspect,
+  stages,
+  upgrades,
+  requirement,
+  requests,
+} from "./career";
+import { Team, useTeam, hosted } from "./team";
 import "./style.css";
 import "./office.css";
 const stations = [
@@ -389,7 +398,31 @@ function App() {
         : "") + "Tap a gold + to insert, or tap the grid to place.",
     );
   }
-  const pass = end.passed === end.customers.length;
+  const [wins, award] = useState(() =>
+    briefs.map((_, i) => initial.progress.wins[i] ?? 0),
+  );
+  const [rounds, advance] = useState(() =>
+    briefs.map((_, i) => initial.progress.stages[i] ?? 0),
+  );
+  const [skills, learn] = useState(initial.progress.skills);
+  const stage = rounds[job];
+  const profile = career(wins, skills);
+  const review = useMemo(
+    () => inspect(g, job, stage, rush),
+    [g, job, stage, rush],
+  );
+  const pass = review.ok;
+  const summary =
+    stage === 0
+      ? briefs[job][1]
+      : requests[job] + (stage > 1 ? " " + requirement(job, stage) : "");
+  const waveOK = end.passed === end.customers.length;
+  const maintenance = (
+    <span>
+      Upkeep ${price.care} + support ${review.debt}/mo · {review.loose} unused ·{" "}
+      {review.missed} failed at peak · {review.late} timed out
+    </span>
+  );
   const failure = end.customers.find((c) => c.ok === false);
   const outcomes = end.customers.map((c) => c.result);
   const cause =
@@ -404,7 +437,7 @@ function App() {
   const offline = g.nodes.some((n) => n.off);
   const suggested: [Kind, Kind] | undefined =
     cause === "Overloaded"
-      ? ["queue", "api"]
+      ? ["queue", job === 1 || job === 3 ? "gate" : "api"]
       : cause === "Retry needs receipt"
         ? ["receipt", "auth"]
         : cause === "Timed out"
@@ -425,19 +458,35 @@ function App() {
     g.edges.some(([id]) => get(id).k === suggested[1])
       ? suggested
       : undefined;
-  const tip = target
-    ? `Find ${catalog[target[0]][0]} in Parts, then tap the highlighted + after ${catalog[target[1]][0]}.`
-    : cause === "Timed out"
-      ? "Reduce delays. A Worker after Queue can finish a slow request in the background."
-      : cause === "Overloaded"
-        ? "A service can handle two requests per tick. Put Queue before the bottleneck."
-        : cause === "Retry needs receipt"
-          ? "Asha retries a lost confirmation. Put Receipt between Identity and Seat lock."
-          : cause === "Open output"
-            ? "Tap the round output on the unfinished step, then tap the destination."
-            : cause === "Add a gateway"
-              ? "Place a Gateway on the grid first, or choose Starter to restore the initial workflow."
-              : briefs[job][2];
+  const tip =
+    waveOK && !pass
+      ? stage >= 2 && !rush
+        ? "Tap Normal ×4 to test eight requests."
+        : review.blocker === requests[job]
+          ? [
+              "Add Checkout between Seat lock and Database.",
+              "Insert Database after Encryption and before Notify.",
+              "Insert Analytics right after Gateway.",
+              "Insert Database after File store.",
+            ][job]
+          : stage === 3 && (job === 1 || job === 3)
+            ? "Queue only verified members. Put Queue after Permission to avoid needing a Worker."
+            : stage === 3 && job === 0
+              ? "Remove optional notifications. Keep Checkout and retry handling."
+              : review.blocker
+      : target
+        ? `Find ${catalog[target[0]][0]} in Parts, then tap the highlighted + after ${catalog[target[1]][0]}.`
+        : cause === "Timed out"
+          ? "Reduce delays. A Worker after Queue can finish a slow request in the background."
+          : cause === "Overloaded"
+            ? "A service can handle two requests per tick. Put Queue before the bottleneck."
+            : cause === "Retry needs receipt"
+              ? "Asha retries a lost confirmation. Put Receipt between Identity and Seat lock."
+              : cause === "Open output"
+                ? "Tap the round output on the unfinished step, then tap the destination."
+                : cause === "Add a gateway"
+                  ? "Place a Gateway on the grid first, or choose Starter to restore the initial workflow."
+                  : briefs[job][2];
   const guide =
     message ||
     (from !== null
@@ -464,6 +513,9 @@ function App() {
         saveKey,
         JSON.stringify({
           job,
+          wins,
+          skills,
+          stages: rounds,
           drafts: { ...drafts.current, [job]: g },
           shipped,
           rush: { ...loads.current, [job]: rush },
@@ -472,10 +524,13 @@ function App() {
     } catch {
       queueMicrotask(() => canSave(false));
     }
-  }, [job, g, shipped, rush, saving]);
+  }, [job, g, shipped, rush, saving, wins, skills, rounds]);
   const panel = useRef<HTMLDialogElement>(null);
   const working = desk === 1 || desk === 4;
-  const released = pass && JSON.stringify(shipped[job]) === JSON.stringify(g);
+  const released =
+    wins[job] > stage &&
+    pass &&
+    JSON.stringify(shipped[job]) === JSON.stringify(g);
   const next = offline ? 3 : !pass ? 1 : released ? 0 : 5;
   function open(i: number) {
     clear();
@@ -524,6 +579,53 @@ function App() {
     </b>
   );
   const count = Object.keys(shipped).length;
+  const team = useTeam(job, desk);
+  const teamWins = team.room?.wins;
+  const rank = teamWins ? career(teamWins, []).tier : profile.tier;
+  const teamStage = Math.min(3, teamWins?.[job] ?? 0);
+  const teamCheck = useMemo(
+    () => (hosted ? inspect(g, job, teamStage, rush) : null),
+    [g, job, teamStage, rush],
+  );
+  const teamBar = (
+    <Team
+      job={job}
+      team={team}
+      stations={stations}
+      stage={teamStage}
+      g={g}
+      rush={rush}
+      canShip={!!teamWins && teamWins[job] < 4 && !!teamCheck?.ok}
+      blocker={teamCheck?.blocker ?? ""}
+      load={(snap) => {
+        change(snap.graph);
+        stress(snap.rush);
+        open(1);
+      }}
+    />
+  );
+  function take(i: number) {
+    if (i !== job) switchJob(i);
+    const nextStage = Math.min(3, wins[i]);
+    advance(rounds.map((v, k) => (k === i ? nextStage : v)));
+    if (nextStage >= 2) stress(true);
+    visit(-1);
+  }
+  const ribbon = (
+    <div className="career">
+      <b>
+        {hosted ? "Personal" : "Dev"} Lv. {profile.level} · {profile.xp} XP
+      </b>
+      <progress max={250} value={profile.xp % 250} />
+      <span>
+        {profile.contracts}/16 contracts · {skills.length} skills
+      </span>
+      <span>
+        {teamWins ? "Team · " : ""}
+        {upgrades[rank]}
+      </span>
+    </div>
+  );
   if (!working)
     return (
       <main className="hq">
@@ -535,7 +637,7 @@ function App() {
             <small>Build</small>${price.build}
           </div>
           <div>
-            <small>Upkeep</small>${price.care}/mo
+            <small>Upkeep</small>${review.monthly}/mo
           </div>
           <div>
             <small>{rush ? "Rush" : "Normal"} test</small>
@@ -545,6 +647,8 @@ function App() {
             ★ {count} / {briefs.length}
           </button>
         </div>
+        {ribbon}
+        {teamBar}
         {!saving && (
           <p role="status">
             Local save unavailable. This session lasts until reload.
@@ -556,6 +660,7 @@ function App() {
               apps: Math.min(
                 3,
                 1 +
+                  Number(rank > 0) +
                   g.nodes.filter((n) => n.k === "worker" || n.k === "split")
                     .length,
               ),
@@ -563,14 +668,18 @@ function App() {
               hire: "qa",
             }}
             foundry
+            tier={rank}
+            peers={team.room?.peers}
             labels={stations}
             next={next}
             open={open}
-            completed={count}
+            completed={teamWins ? teamWins.filter((v) => v > 0).length : count}
             initialDesk={last}
             incident={offline}
           />
-          <div className="floorTag">01　/　Developer studio</div>
+          <div className="floorTag">
+            0{rank + 1}　/　{upgrades[rank]}
+          </div>
           <div className="walkHelp">
             Tap the floor to walk · Select a desk or use WASD + E
           </div>
@@ -578,7 +687,8 @@ function App() {
         <div className="dispatch">
           <div>
             <small>
-              Project 0{job + 1}　/　
+              {hosted ? "Personal · " : ""}
+              {stages[stage]}　/　
               {offline
                 ? "Outage"
                 : released
@@ -595,7 +705,7 @@ function App() {
                   ? "Your release is in the portfolio. Revisit a client or try another project."
                   : pass
                     ? "All customers passed this wave. Review the release at Delivery."
-                    : briefs[job][1]}
+                    : summary}
             </p>
           </div>
           <button className="go" onClick={() => open(next)}>
@@ -630,8 +740,7 @@ function App() {
                   className="row"
                   key={i}
                   onClick={() => {
-                    if (i !== job) switchJob(i);
-                    visit(-1);
+                    take(i);
                   }}
                 >
                   <b>
@@ -639,6 +748,15 @@ function App() {
                     {i === job ? "· Current" : ""}
                   </b>
                   <span>{goal}</span>
+                  <small>
+                    {wins[i] === 4 ? "All complete" : stages[wins[i]]} ·{" "}
+                    {wins[i]}/4
+                  </small>
+                  <span>
+                    {wins[i] < 4
+                      ? requirement(i, wins[i])
+                      : "Revisit the cost review."}
+                  </span>
                 </button>
               ))}
             {desk === 2 && (
@@ -709,10 +827,15 @@ function App() {
             )}
             {desk === 5 && (
               <>
-                <p>{briefs[job][1]}</p>
+                <p>{summary}</p>
+                <b>
+                  {stages[stage]} · {pass ? "Approved" : review.blocker}
+                </b>
                 <div className="proof">
                   {score} · {rush ? "Rush" : "Normal"} wave
-                  <br />${price.build} build · ${price.care}/month
+                  <br />${price.build} build · ${review.monthly}/month
+                  <br />
+                  {maintenance}
                   <br />
                   {end.skills.join(" · ")}
                 </div>
@@ -721,21 +844,45 @@ function App() {
                     className="go"
                     onClick={() => {
                       deliver({ ...shipped, [job]: g });
+                      if (wins[job] === stage) {
+                        award(wins.map((v, k) => (k === job ? v + 1 : v)));
+                        learn([...new Set([...skills, ...review.skills])]);
+                      }
                       open(6);
                     }}
                   >
                     {released ? "See release" : "Ship to portfolio"} →
                   </button>
                 ) : (
-                  <button className="go" onClick={() => open(offline ? 3 : 2)}>
-                    {offline ? "Repair at Servers" : "Trace failed requests"} →
+                  <button
+                    className="go"
+                    onClick={() => open(offline ? 3 : waveOK ? 1 : 2)}
+                  >
+                    {offline
+                      ? "Repair at Servers"
+                      : waveOK
+                        ? "Revise design"
+                        : "Trace failed requests"}{" "}
+                    →
                   </button>
                 )}
               </>
             )}
             {desk === 6 && (
               <>
+                {team.room && (
+                  <div className="proof">
+                    Team · {team.room.wins.reduce((a, b) => a + b, 0)}/16
+                    contracts
+                    <br />
+                    Your room skills ·{" "}
+                    {team.room.skills.join(" · ") ||
+                      "Share a design for release or ship one."}
+                  </div>
+                )}
                 <p>
+                  {profile.xp} XP · {profile.contracts} contracts · 100 XP per
+                  new contract and 20 per new skill.{" "}
                   {count
                     ? "Inspect a shipped design. Your draft stays at Build."
                     : "Pass a test wave and visit Delivery to earn your first trophy."}{" "}
@@ -743,10 +890,22 @@ function App() {
                     ? "Saved in this browser."
                     : "Storage unavailable. Keep this tab open."}
                 </p>
+                <div className="proof">
+                  {skills.join(" · ") ||
+                    "Ship your first design to demonstrate a skill."}
+                  <br />
+                  Office upgrades at 1, 3 and 6 contracts.{" "}
+                  {teamWins ? "Room upgrades use team releases." : ""}
+                </div>
+                {wins[job] > stage && wins[job] < 4 && (
+                  <button className="go" onClick={() => take(job)}>
+                    Next · {stages[wins[job]]} →
+                  </button>
+                )}
                 {Object.entries(shipped).map(([id, copy]) => (
                   <div className="proof" key={id}>
                     <b>
-                      ★ {briefs[+id][0]} · ${cost(copy).build}
+                      ★ {briefs[+id][0]} · {wins[+id]}/4 · ${cost(copy).build}
                     </b>
                     <svg
                       viewBox="0 0 900 460"
@@ -792,7 +951,7 @@ function App() {
                   </div>
                 ))}
                 <button className="go" onClick={() => open(count ? 0 : 1)}>
-                  {count === briefs.length
+                  {profile.contracts === 16
                     ? "All shipped · Revisit projects"
                     : count
                       ? "Client projects"
@@ -823,21 +982,25 @@ function App() {
           </div>
           <div>
             <small>Upkeep</small>
-            <b>${price.care} / mo</b>
+            <b>${review.monthly} / mo</b>
           </div>
           <div>
             <small>Wave result</small>
-            <b className={pass ? "mint" : "amber"}>
+            <b className={waveOK ? "mint" : "amber"}>
               {end.passed}/{end.customers.length} passed
             </b>
           </div>
         </div>
       </header>
+      {teamBar}
       <div className="brief">
         <div>
-          <small>CLIENT BRIEF　 /　 0{job + 1}</small>
+          <small>
+            {hosted ? "Personal · " : ""}
+            {stages[stage]}　 /　 0{job + 1}
+          </small>
           <h1>{briefs[job][0]}</h1>
-          <p>{hint ? tip : briefs[job][1]}</p>
+          <p>{hint ? tip : summary}</p>
         </div>
         <div className="actions">
           <button
@@ -878,15 +1041,17 @@ function App() {
               ? "Already shipped · Choose your next project."
               : pass
                 ? "All checks passed · Ready for delivery."
-                : cause === "Double booking"
-                  ? "A12 was written twice. Reserve the seat before saving it."
-                  : cause === "Sent before translation"
-                    ? "Members received the wrong language. Translate before Notify."
-                    : cause === "Missing rank or cache"
-                      ? "Repeat searches are doing the same work twice."
-                      : cause === "Unsafe delivery"
-                        ? "Check who can access the data and when it is protected."
-                        : cause}
+                : waveOK
+                  ? review.blocker
+                  : cause === "Double booking"
+                    ? "A12 was written twice. Reserve the seat before saving it."
+                    : cause === "Sent before translation"
+                      ? "Members received the wrong language. Translate before Notify."
+                      : cause === "Missing rank or cache"
+                        ? "Repeat searches are doing the same work twice."
+                        : cause === "Unsafe delivery"
+                          ? "Check who can access the data and when it is protected."
+                          : cause}
         </span>
         <button
           onClick={() => open(offline ? 3 : pass ? (released ? 0 : 5) : 2)}
@@ -901,6 +1066,12 @@ function App() {
           →
         </button>
       </div>
+      <details className="debt">
+        <summary>{maintenance}</summary>
+        Monthly support adds $5 per component outside a complete route, $3 per
+        failed peak request and $2 extra per timeout. Remove unused parts and
+        test under Rush to lower the estimate.
+      </details>
       <div className="workspace">
         <aside>
           <div className="tabs">
@@ -1386,7 +1557,9 @@ function App() {
           <div className="statusLine">
             {pass
               ? "All cases passed. Review Delivery or try a different load."
-              : cause}
+              : waveOK
+                ? review.blocker
+                : cause}
           </div>
         </section>
       </div>

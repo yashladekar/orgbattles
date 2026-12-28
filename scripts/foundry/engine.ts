@@ -238,6 +238,7 @@ type Request = {
   result: string;
   done: boolean;
   ok?: boolean;
+  changeMet?: boolean;
 };
 export type Event = {
   id: number;
@@ -255,8 +256,10 @@ export type Frame = {
     at: number;
     done: boolean;
     ok?: boolean;
+    changeMet?: boolean;
   }[];
   sales: number;
+
   alerts: number;
   writes: string[];
   skills: string[];
@@ -318,6 +321,16 @@ export function simulate(g: Graph, job: number, rush = false) {
         note(msg, !ok);
         q.done = true;
         q.ok = ok;
+        q.changeMet =
+          ok &&
+          [
+            msg === "Delivered"
+              ? has("paidLocked") && !has("earlyCharge")
+              : !has("charged"),
+            q.guest ? !has("written") : has("audit") && !has("repeatWrite"),
+            has("tracked") && !has("repeatVisit"),
+            q.guest ? !has("written") : has("audit") && !has("repeatWrite"),
+          ][job];
         if (ok) passed++;
         else errors++;
       };
@@ -401,6 +414,9 @@ export function simulate(g: Graph, job: number, rush = false) {
           const duplicate = writes.includes(q.key);
           writes.push(q.key);
           saved.add(order);
+          if (has("written")) f.add("repeatWrite");
+          if (has("secure") && has("allowed") && (job !== 3 || has("stored")))
+            f.add("audit");
           f.add("written");
           if (q.guest || ((job === 1 || job === 3) && !has("secure")))
             f.add("leaked");
@@ -505,6 +521,8 @@ export function simulate(g: Graph, job: number, rush = false) {
             finish(false, "Unverified charge");
             break;
           }
+          f.add("charged");
+          f.add(has("locked") ? "paidLocked" : "earlyCharge");
           paid.add(order);
           skills.add("Checkout");
           note("Order paid");
@@ -526,6 +544,8 @@ export function simulate(g: Graph, job: number, rush = false) {
           note("Message translated");
           break;
         case "analytics":
+          if (has("tracked")) f.add("repeatVisit");
+          f.add("tracked");
           visits++;
           skills.add("Usage reports");
           note("Visit recorded");
@@ -597,6 +617,7 @@ export function simulate(g: Graph, job: number, rush = false) {
         at: q.done ? q.at : q.from,
         done: q.done,
         ok: q.ok,
+        changeMet: q.changeMet,
       })),
       sales: paid.size,
       alerts,

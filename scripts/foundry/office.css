@@ -437,3 +437,57 @@ body:has(.bench) {
     min-width: 0;
   }
 }
+.career,
+.team,
+.debt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  color: #453647;
+}
+.career {
+  margin: 10px 0 -5px;
+  background: #fffaed;
+  border: 1px solid #d5b78a;
+}
+.career progress {
+  flex: 1;
+  min-width: 65px;
+  height: 10px;
+  accent-color: #116653;
+}
+.career span:last-child {
+  color: #146453;
+  font-weight: bold;
+}
+.team {
+  margin-top: 12px;
+  background: #24334a;
+  color: #d1ffef;
+}
+.team button,
+.hq .team button {
+  background: #85e6cd;
+  color: #192940;
+  border: 0;
+  box-shadow: none;
+}
+.team button:hover,
+.hq .team button:hover {
+  background: #ffde99;
+}
+.debt {
+  margin: -9px 0 8px;
+  padding: 6px 12px;
+  color: #64412e;
+}
+details.debt {
+  display: block;
+}
+.debt summary {
+  cursor: pointer;
+}

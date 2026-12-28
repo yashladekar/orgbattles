@@ -1,14 +1,17 @@
-import { briefs, catalog, link, type Graph } from "./engine";
+import { briefs, catalog, link, simulate, type Graph } from "./engine";
 
 export const saveKey = "orgbattle.foundry.office.v1";
 export type Progress = {
   job: number;
+  wins: number[];
+  skills: string[];
+  stages: number[];
   drafts: Record<number, Graph>;
   shipped: Record<number, Graph>;
   rush: Record<number, boolean>;
 };
 
-function valid(g: Graph) {
+export function valid(g: Graph) {
   if (
     !g ||
     !Array.isArray(g.nodes) ||
@@ -48,7 +51,15 @@ function valid(g: Graph) {
 }
 
 export function readProgress(raw: string | null): Progress {
-  const result: Progress = { job: 0, drafts: {}, shipped: {}, rush: {} };
+  const result: Progress = {
+    job: 0,
+    wins: [],
+    skills: [],
+    stages: [],
+    drafts: {},
+    shipped: {},
+    rush: {},
+  };
   if (!raw) return result;
   const data = JSON.parse(raw);
   if (!Number.isInteger(data?.job) || !briefs[data.job])
@@ -61,8 +72,32 @@ export function readProgress(raw: string | null): Progress {
       if (!valid(g)) throw Error("Invalid workflow");
       result[key][i] = g;
     }
+    const won = data.wins?.[i];
+    result.wins[i] = result.shipped[i]
+      ? Number.isInteger(won) && won >= 1 && won <= 4
+        ? won
+        : 1
+      : 0;
+    result.stages[i] = Math.min(3, Math.max(0, result.wins[i] - 1));
+    if (data.stages?.[i] === result.wins[i] && result.wins[i] < 4)
+      result.stages[i] = result.wins[i];
     result.rush[i] = data.rush?.[i] === true;
   }
+  result.skills = Array.isArray(data.skills)
+    ? Array.from(
+        new Set<string>(
+          data.skills.filter(
+            (v: unknown) => typeof v === "string" && v.length < 60,
+          ),
+        ),
+      ).slice(0, 40)
+    : [
+        ...new Set(
+          Object.entries(result.shipped).flatMap(
+            ([i, g]) => simulate(g, +i).at(-1)!.skills,
+          ),
+        ),
+      ];
   return result;
 }
 
