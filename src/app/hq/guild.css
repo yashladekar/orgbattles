@@ -1294,3 +1294,127 @@
     padding: 7px;
   }
 }
+.airship {
+  transform: translate(430px, 130px);
+}
+.hoist {
+  transform: translateX(70px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cloudBand {
+    animation: clouds 25s linear infinite alternate;
+  }
+  .airship {
+    animation: cruise 90s linear infinite;
+  }
+  .patrol {
+    animation: walkRoute linear infinite alternate;
+  }
+  .patrol .crew {
+    animation: stride 0.33s ease-in-out infinite alternate;
+  }
+  .hoist {
+    animation: lift 4s ease-in-out infinite alternate;
+  }
+  .sparks {
+    animation: pulse 0.35s ease-out infinite alternate;
+  }
+  .finishedTower {
+    animation: arrive 0.55s ease-out;
+  }
+  .stream {
+    animation: dash 0.64s linear infinite;
+  }
+  .smoke circle {
+    animation: steam 1.9s ease-out infinite;
+  }
+}
+@keyframes clouds {
+  to {
+    transform: translateX(85px);
+  }
+}
+@keyframes cruise {
+  0% {
+    transform: translate(-70px, 145px);
+  }
+  100% {
+    transform: translate(1580px, 84px);
+  }
+}
+@keyframes walkRoute {
+  0%,
+  9% {
+    offset-distance: 0%;
+  }
+  91%,
+  100% {
+    offset-distance: 100%;
+  }
+}
+@keyframes stride {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: translateY(-3px) rotate(4deg);
+  }
+}
+@keyframes lift {
+  0%,
+  20% {
+    transform: translateX(20px);
+  }
+  80%,
+  100% {
+    transform: translateX(86px);
+  }
+}
+@keyframes arrive {
+  0% {
+    transform: translateY(-20px);
+    opacity: 0.6;
+  }
+  65% {
+    transform: translateY(2px);
+  }
+}
+@keyframes steam {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    transform: translate(14px, -38px);
+    opacity: 0;
+  }
+}
+.theatre.still * {
+  animation-play-state: paused;
+}
+.arena .theatre svg {
+  height: auto;
+  max-height: 34dvh;
+  display: block;
+}
+.theatre .station:focus {
+  outline: 2px solid #fff2a8;
+}
+.film,
+.jumps {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  margin: 7px 0;
+}
+.film input {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  accent-color: #71f2cb;
+}
+.arena .jumps button {
+  font-size: 12px;
+  padding: 6px 10px;
+}

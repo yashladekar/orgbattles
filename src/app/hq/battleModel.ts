@@ -78,7 +78,13 @@ export function playBattle(target: MetaState, mask: number, tools = 0) {
   const engine = new SimulationEngine(107, config),
     s = engine.state;
   const frames = [];
-  let peak = 0;
+  let peak = 0,
+    hits = 0,
+    served = 0,
+    lost = 0;
+  engine.events.on("PACKET_ABSORBED", () => hits++);
+  engine.events.on("PACKET_SERVED", () => served++);
+  engine.events.on("PACKET_FAILED", () => lost++);
   function visit(kind: PacketKind) {
     s.packets.push({
       id: s.nextId++,
@@ -103,6 +109,9 @@ export function playBattle(target: MetaState, mask: number, tools = 0) {
     peak = Math.max(peak, s.server.heat / config.serverMaxHeatMul);
     if ((s.tick % tps === 0 && s.tick < s.totalTicks) || s.phase !== "running")
       frames.push({
+        hits,
+        served,
+        lost,
         time: Math.min(s.tick, s.totalTicks) / tps,
         heat: Math.round(s.server.heat / config.serverMaxHeatMul),
         peak: Math.round(peak),

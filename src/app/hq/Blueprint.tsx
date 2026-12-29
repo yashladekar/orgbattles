@@ -8,6 +8,7 @@ import {
   parts,
   libraries,
 } from "./architecture";
+import { incident, tickets, verifyRepair } from "./incidents";
 import { perks } from "./battleModel";
 
 const xy = (slot: number) => [
@@ -15,14 +16,20 @@ const xy = (slot: number) => [
   Math.floor(slot / 4) * 100 + 50,
 ];
 export function Blueprint({
+  lab,
   deploy,
   back,
 }: {
+  lab?: number;
   deploy: (mask: number) => void;
   back: () => void;
 }) {
+  const [result, report] = useState<ReturnType<typeof verifyRepair> | null>(
+    null,
+  );
   const [g, set] = useState(() => {
     try {
+      if (lab !== undefined) return incident(lab);
       return restoreDiagram(localStorage.getItem(graphKey));
     } catch {
       return example();
@@ -50,11 +57,16 @@ export function Blueprint({
   function edit(next: Diagram) {
     undo([...previous.slice(-29), g]);
     set(next);
+    report(null);
     pick(null);
     link(null);
     trace(0);
     animate(-1);
     try {
+      if (lab !== undefined) {
+        say("Test your changes or trace another path.");
+        return;
+      }
       localStorage.setItem(graphKey, JSON.stringify(next));
       say("Draft saved on this device.");
     } catch {
@@ -95,10 +107,28 @@ export function Blueprint({
   return (
     <div className="draft">
       <div className="scout">
-        <strong>Free build · {r.paths.length} routes</strong>
-        <button onClick={back}>Guided build</button>
+        <strong>
+          {lab === undefined
+            ? "Free build"
+            : "Repair " + (lab + 1) + " / 3 · " + tickets[lab][0]}{" "}
+          · {r.paths.length} routes
+        </strong>
+        <button onClick={back}>
+          {lab === undefined ? "Guided build" : "Leave lab"}
+        </button>
       </div>
-      <p>{message}</p>
+      {lab !== undefined && (
+        <>
+          <p>{tickets[lab][1]}</p>
+          <details>
+            <summary>Show a hint</summary>
+            <p>{tickets[lab][2]}</p>
+          </details>
+        </>
+      )}
+      <p className="repairFeedback" role="status">
+        {result ? (result.ok ? "✓ Resolved · " : "") + result.text : message}
+      </p>
       <div className="blueboard">
         {Array.from({ length: 12 }, (_, slot) => {
           const n = parts.findIndex((_, i) => g.nodes[i] === slot);
@@ -264,13 +294,30 @@ export function Blueprint({
           Next path
         </button>
       )}{" "}
-      <button
-        className="attack"
-        disabled={!ready}
-        onClick={() => deploy(r.tools)}
-      >
-        Deploy defense
-      </button>
+      {lab !== undefined ? (
+        <>
+          <button
+            className="attack"
+            onClick={() => report(verifyRepair(lab, g))}
+          >
+            Check repair
+          </button>{" "}
+          <button onClick={() => edit(incident(lab))}>Reset lab</button>{" "}
+          {result?.ok && (
+            <button onClick={() => deploy(r.tools)}>
+              {lab === 2 ? "Finish lab" : "Next incident"}
+            </button>
+          )}
+        </>
+      ) : (
+        <button
+          className="attack"
+          disabled={!ready}
+          onClick={() => deploy(r.tools)}
+        >
+          Deploy defense
+        </button>
+      )}
     </div>
   );
 }

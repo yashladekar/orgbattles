@@ -189,6 +189,7 @@ export function Base({
     <main className="guild">
       <Skyline />
       <Island
+        now={meta.lastSeenAt}
         key={home}
         buildings={meta.buildings}
         selected={id}

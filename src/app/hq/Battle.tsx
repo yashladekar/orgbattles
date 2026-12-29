@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import type { MetaState } from "@/types";
 import { WarRoom } from "./WarRoom";
 import { Project, projectKey } from "./Project";
-import { Tower } from "./Island";
+import { Blueprint } from "./Blueprint";
+import { BattleStage } from "./BattleStage";
 import { network } from "./layoutModel";
 import {
   breachStars,
@@ -23,6 +24,7 @@ export function Battle({
   pay: (n: number) => boolean;
   close: () => void;
 }) {
+  const [lab, repair] = useState<number | null>(null);
   const [live, wars] = useState(false);
   const [editing, edit] = useState(false);
   const [project, deploy] = useState(() => {
@@ -41,6 +43,9 @@ export function Battle({
   const [friend, load] = useState<MetaState | null>(null);
   const [msg, tell] = useState("");
   const [run, show] = useState<ReturnType<typeof playBattle>>([]);
+  const [paused, pause] = useState(false),
+    [speed, rate] = useState(4),
+    [focus, inspect] = useState(-1);
   const [index, seek] = useState(0);
   const defense = rival === -1;
   const target =
@@ -57,14 +62,16 @@ export function Battle({
       ? "Your defense"
       : rivals[rival][0] + " · Practice";
   useEffect(() => {
-    if (!run.length || done) return;
+    if (!run.length || done || paused) return;
     const handle = setInterval(
       () => seek((n) => Math.min(run.length - 1, n + 1)),
-      130,
+      1000 / speed,
     );
     return () => clearInterval(handle);
-  }, [run, done]);
+  }, [run, done, paused, speed]);
   function reset() {
+    pause(false);
+    inspect(-1);
     mark(false);
     show([]);
     seek(0);
@@ -84,6 +91,8 @@ export function Battle({
   function start() {
     const frames = playBattle(target, mask, tools);
     if (!frames.length || (!defense && !pay(price))) return;
+    pause(false);
+    inspect(-1);
     freeze(target);
     show(frames);
     seek(0);
@@ -107,7 +116,14 @@ export function Battle({
           <strong>Guild battle</strong>
           <span>${Math.floor(meta.cash)}</span>
         </header>
-        {live && !frame ? (
+        {lab !== null ? (
+          <Blueprint
+            key={lab}
+            lab={lab}
+            back={() => repair(null)}
+            deploy={() => repair(lab === 2 ? null : lab + 1)}
+          />
+        ) : live && !frame ? (
           <WarRoom
             own={own}
             cash={meta.cash}
@@ -152,64 +168,96 @@ export function Battle({
                   </button>
                   <button onClick={() => scout(-1)}>Defend</button>
                   <button onClick={() => edit(true)}>Build project</button>
-                  {location.protocol !== "file:" && (
-                    <button onClick={() => wars(true)}>Live wars</button>
-                  )}
+                  <button onClick={() => repair(0)}>Repair lab</button>
+                  {location.protocol !== "file:" &&
+                    document.documentElement.dataset.preview !== "offline" && (
+                      <button onClick={() => wars(true)}>Live wars</button>
+                    )}
                 </>
               )}
             </div>
-            <svg viewBox="0 0 630 226" aria-label="Defense layout">
-              <path
-                d="M90 149L315 100 540 149"
-                fill="none"
-                stroke="#272446"
-                strokeWidth="23"
-              />
-              <path
-                d="M90 149L315 100 540 149"
-                className={frame && !done ? "rush" : ""}
-                fill="none"
-                stroke={frame && frame.heat >= 70 ? "#ff7a57" : "#79eadd"}
-                strokeDasharray="9 10"
-                strokeWidth="7"
-              />
-              {(["cache", "loadBalancer", "server"] as const).map((k, i) => {
-                const b = board.buildings.find((b) => b.kind === k)!;
-                return (
-                  <g
-                    key={k}
-                    transform={`translate(${90 + i * 225} ${i === 1 ? 100 : 149})`}
-                  >
-                    <g transform="scale(.84)">
-                      <Tower b={b} />
-                    </g>
-                    <rect
-                      x="-84"
-                      y="32"
-                      width="168"
-                      height="40"
-                      rx="15"
-                      fill="#272446"
-                    />
-                    <text
-                      y="59"
-                      textAnchor="middle"
-                      fill="#fff5dc"
-                      fontSize="21"
-                    >
-                      {["Cache", "Balancer", "Server"][i]} · Lv {b.level}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
+            <BattleStage
+              board={board}
+              frame={frame}
+              mask={mask}
+              focus={focus}
+              still={paused || !!done}
+              inspect={(i) => {
+                inspect(i === focus ? -1 : i);
+                if (frame && !done) pause(true);
+              }}
+            />
+            {focus !== -1 && (
+              <p role="status">
+                {
+                  [
+                    frame
+                      ? frame.hits + " repeat requests handled by Cache."
+                      : "Cache takes repeat traffic off the server.",
+                    frame
+                      ? frame.served +
+                        " requests served by the server after balancing."
+                      : "The Balancer increases server throughput.",
+                    frame
+                      ? frame.lost +
+                        " requests dropped. Peak heat reached " +
+                        frame.peak +
+                        "%."
+                      : "The Server processes the remaining work. Leave room for cooling.",
+                  ][focus]
+                }
+              </p>
+            )}
             {frame ? (
               <>
                 <div className="raidStats">
                   {Math.ceil(frame.time)}s · Heat {frame.heat}% · Trust{" "}
                   {frame.trust} · {frame.users} served
                 </div>
-                <progress max={60} value={frame.time} />
+                <div className="film">
+                  <button
+                    onClick={() => {
+                      if (done) seek(0);
+                      pause(done ? false : !paused);
+                    }}
+                  >
+                    {done ? "Replay" : paused ? "Resume" : "Pause"}
+                  </button>
+                  <input
+                    type="range"
+                    aria-label="Battle time"
+                    min="0"
+                    max={run.length - 1}
+                    value={index}
+                    onChange={(e) => {
+                      pause(true);
+                      seek(+e.target.value);
+                    }}
+                  />
+                  <button
+                    aria-label="Playback speed"
+                    onClick={() => rate(speed === 8 ? 1 : speed === 1 ? 4 : 8)}
+                  >
+                    {speed}×
+                  </button>
+                </div>
+                {!done && (
+                  <div className="jumps">
+                    {perks.map((p, i) =>
+                      mask & (1 << i) && p.start <= run.length ? (
+                        <button
+                          key={p.name}
+                          onClick={() => {
+                            pause(true);
+                            seek(p.start - 1);
+                          }}
+                        >
+                          {p.start}s · {p.name}
+                        </button>
+                      ) : null,
+                    )}
+                  </div>
+                )}
                 <div
                   className="stars"
                   aria-label={stars + " of 3 breach stars"}
@@ -259,7 +307,13 @@ export function Battle({
                     >
                       {live ? "Back to war" : "Back to scouting"}
                     </button>{" "}
-                    <button onClick={() => seek(0)}>Replay free</button>
+                    <button
+                      onClick={() =>
+                        repair(perks.findIndex((_, i) => !!(mask & (1 << i))))
+                      }
+                    >
+                      Practice repair
+                    </button>
                   </>
                 ) : (
                   <button onClick={() => seek(run.length - 1)}>

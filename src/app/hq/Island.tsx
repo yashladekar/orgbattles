@@ -1,3 +1,4 @@
+import { construction, patrol, planting } from "./campusLife";
 import { useRef, useState } from "react";
 import type { BuildingInstance as Building } from "@/types";
 import { campus, network, range } from "./layoutModel";
@@ -163,12 +164,20 @@ export function Skyline() {
         <path
           key={i}
           d={`M${(i * 287) % 1500} ${((i * 89) % 270) + 30}h${30 + ((i * 53) % 186)}`}
+          className="cloudBand"
           stroke="#fff2ce"
           opacity=".32"
           strokeWidth={(i % 6) + 3}
           strokeLinecap="round"
         />
       ))}
+      <g className="airship">
+        <ellipse rx="54" ry="19" fill="#ffe8ac" />
+        <path d="M-51 0Q-14 22 54 0Q26 32-51 0" fill="#eb7464" />
+        <path d="M-39 0L-62 -18V14Z" fill="#ab5261" />
+        <rect x="-10" y="17" width="25" height="9" rx="3" fill="#684964" />
+        <path d="M-4 21h12" stroke="#ffd887" strokeWidth="3" />
+      </g>
       {[0, 1, 2].map((k) => (
         <g key={k}>
           {Array.from({ length: 25 }, (_, i) => (
@@ -186,7 +195,184 @@ export function Skyline() {
     </svg>
   );
 }
+
+function Worksite({ b, now }: { b: Building; now: number }) {
+  const work = construction(b, now);
+  if (!work) return null;
+  const height = (b.kind === "server" ? 132 : 86) + 13 * b.level;
+  const lift = height - 22;
+  return (
+    <g className="worksite" pointerEvents="none">
+      <g transform="translate(-69 0)">
+        <path
+          d={`M-7 0v-${height}h14V0`}
+          fill="#be6f32"
+          stroke="#613a46"
+          strokeWidth="3"
+        />
+        {Array.from({ length: Math.floor(height / 15) }, (_, i) => (
+          <path
+            key={i}
+            d={`M-6 ${-15 * i}l12-15h-12l12 15`}
+            fill="none"
+            stroke="#ffcb50"
+            strokeWidth="2"
+          />
+        ))}
+        <g transform={`translate(0 ${-height})`}>
+          <path
+            d="M-24 -5L0 -29 102 -5"
+            stroke="#624557"
+            strokeWidth="3"
+            fill="none"
+          />
+          <rect
+            x="-29"
+            y="-9"
+            width="138"
+            height="11"
+            rx="2"
+            fill="#ffba35"
+            stroke="#713f32"
+            strokeWidth="2"
+          />
+          <rect x="-28" y="0" width="19" height="14" fill="#424359" />
+          <rect x="0" y="1" width="24" height="20" rx="3" fill="#ffba35" />
+          <rect x="4" y="4" width="16" height="10" fill="#286787" />
+          <circle className="beacon" cy="-28" r="4" fill="#ff5446" />
+          <g className="hoist">
+            <path
+              d="M0 0V14L-13 25H13L0 14"
+              fill="none"
+              stroke="#453345"
+              strokeWidth="2.5"
+            />
+            <rect
+              x="-17"
+              y="23"
+              width="34"
+              height="12"
+              fill="#537696"
+              stroke="#263552"
+              strokeWidth="2"
+            />
+            <path d="M-10 24v10M10 24v10" stroke="#ffe18b" strokeWidth="4" />
+          </g>
+        </g>
+      </g>
+      <path
+        d={`M-55 -9V-${lift} M53 -9V-${lift}`}
+        stroke="#4a4357"
+        strokeWidth="5"
+      />
+      {[0, 1, 2].map((i) => (
+        <path
+          key={i}
+          d={`M-56 ${-15 - (i * lift) / 3}l56 24 55-24`}
+          fill="none"
+          stroke="#ffc556"
+          strokeWidth="4"
+        />
+      ))}
+      <g transform="translate(64 13)">
+        <Crew x={0} y={0} tint="#ff822f" />
+        <path
+          d="M-15 -34h29l-4 -9h-18Z"
+          fill="#ffdc4a"
+          stroke="#905128"
+          strokeWidth="2"
+        />
+        <path
+          className="sparks"
+          d="M-23 -26l-7-5m7 11h-9m14-9v-9"
+          stroke="#fff3ac"
+          strokeWidth="3"
+        />
+      </g>
+      <g transform={`translate(0 ${-height - 58})`}>
+        <rect
+          x="-67"
+          width="134"
+          height="36"
+          rx="11"
+          fill="#342946"
+          stroke="#ffcb54"
+          strokeWidth="2"
+        />
+        <text
+          y="18"
+          fill="#fff4b0"
+          textAnchor="middle"
+          fontSize="15"
+          fontWeight="900"
+        >
+          {work.stage} · {work.seconds}s
+        </text>
+        <rect x="-54" y="24" rx="3" width="108" height="5" fill="#595073" />
+        <rect
+          x="-54"
+          y="24"
+          rx="3"
+          width={108 * work.progress}
+          height="5"
+          fill="#ffca46"
+        />
+      </g>
+    </g>
+  );
+}
+function Staff({ buildings }: { buildings: Building[] }) {
+  const site = buildings.find((b) => b.upgradeEndsAt !== null);
+  const server = buildings.find((b) => b.kind === "server")!;
+  return (
+    <g pointerEvents="none" aria-hidden="true">
+      {buildings
+        .filter((b) => b.kind !== "server")
+        .map((b, i) => {
+          const route = patrol(
+            buildings,
+            b,
+            site && site !== b ? site : server,
+          );
+          if (!route.length) return null;
+          const path = route.map((t) => point(t.x, t.y).join(" ")).join(" L");
+          return (
+            <g
+              key={b.id}
+              className={route.length > 1 ? "patrol" : "standing"}
+              style={
+                route.length > 1
+                  ? {
+                      offsetPath: 'path("M' + path + '")',
+                      offsetRotate: "0deg",
+                      animationDuration: route.length * 1.25 + "s",
+                      animationDelay: i ? "-1.3s" : "0s",
+                    }
+                  : undefined
+              }
+              transform={
+                route.length === 1 ? "translate(" + path + ")" : undefined
+              }
+            >
+              <Crew x={0} y={0} tint={i ? "#588fff" : "#fa7152"} />
+              <rect
+                x="7"
+                y="-16"
+                width="13"
+                height="11"
+                rx="2"
+                fill={site ? "#ffc854" : "#453d64"}
+              />
+              <path d="M10-12h7" stroke="white" strokeWidth="2" />
+            </g>
+          );
+        })}
+    </g>
+  );
+}
+
 type Props = {
+  now: number;
   buildings: Building[];
   selected: number | null;
   moving: boolean;
@@ -196,6 +382,7 @@ type Props = {
   dismiss: () => void;
 };
 export function Island({
+  now,
   buildings,
   selected,
   moving,
@@ -416,14 +603,7 @@ export function Island({
                   strokeWidth="27"
                   strokeDasharray="16 3"
                 />
-                {[
-                  [2, 4],
-                  [6, 0],
-                  [5, 4],
-                  [8, 2],
-                  [0, 1],
-                  [3, 3],
-                ].map(([x, y], i) =>
+                {planting.map(([x, y], i) =>
                   buildings.some((b) => b.x === x && b.y === y) ? null : (
                     <g
                       key={i}
@@ -494,10 +674,6 @@ export function Island({
                             />
                           </g>
                         </>
-                      ) : i === 5 ? (
-                        <Crew x={0} y={0} tint="#ff765a" />
-                      ) : i === 2 ? (
-                        <Crew x={5} y={-7} tint="#5ba4f2" />
                       ) : (
                         <>
                           <Block
@@ -548,6 +724,7 @@ export function Island({
               );
             })}
           </g>
+          {!moving && <Staff buildings={buildings} />}
           {[...buildings]
             .sort((a, b) => a.x + a.y - b.x - b.y)
             .map((b) => (
@@ -567,7 +744,9 @@ export function Island({
                     fill="#ffe56b66"
                   />
                 )}
-                <Tower b={b} />
+                <g className="finishedTower" key={b.level}>
+                  <Tower b={b} />
+                </g>
                 <g transform="translate(0 32)">
                   <rect
                     x="-62"
@@ -590,20 +769,7 @@ export function Island({
                     · {b.level}
                   </text>
                 </g>
-                {b.upgradeEndsAt !== null && (
-                  <text
-                    y="-138"
-                    fill="#fff"
-                    stroke="#563945"
-                    strokeWidth="5"
-                    paintOrder="stroke"
-                    fontSize="18"
-                    fontWeight="900"
-                    textAnchor="middle"
-                  >
-                    ↑ Building
-                  </text>
-                )}
+                <Worksite b={b} now={now} />
               </g>
             ))}
         </g>

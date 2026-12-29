@@ -31,6 +31,15 @@ fs.writeFileSync(
   `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'"><title>OrgBattle • Foundry</title><!--${licenses}--><style>${asset(".css")}</style><div id="app"></div><script>${asset(".js").replace(/<\/script/gi, "<\\/script")}</script></html>`,
 );
 
+// Self-contained static preview, with the network lobby disabled.
+fs.mkdirSync("build/preview", { recursive: true });
+fs.writeFileSync(
+  "build/preview/index.html",
+  fs
+    .readFileSync("build/OrgBattle-Foundry.html", "utf8")
+    .replace('<html lang="en">', '<html lang="en" data-preview="offline">'),
+);
+
 // The optional room host embeds the same client. The offline file stays network-free.
 const html = fs
   .readFileSync("build/OrgBattle-Foundry.html", "utf8")

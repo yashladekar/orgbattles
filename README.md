@@ -6,6 +6,14 @@ Open the isometric office at `/`. Open **Client** to follow the two requests for
 
 First visit opens **Guide**. Each step can open the relevant activity. Reopen it from the camera controls or the Office header. The guide preference is local to each browser.
 
+### Construction and incident practice
+
+Workers walk between stations and visit active construction. The crane and progress badge use the stored upgrade clock. In a battle, tap a tower to pause and see what it handled. Scrub the timeline, jump to an event, or switch between 1×, 4× and 8×. Replaying a round costs nothing.
+
+Open **Battle → Repair lab**, or **Practice repair** after a round. Three isolated exercises cover bypassed caches, slow search and queue placement. Keep both customer journeys working. Check repair tests the diagram against a fixed reference system under the same traffic. The lab never changes your saved project or your guild funds.
+
+Run `node scripts/foundry.mjs` to produce a standalone site in `build/preview`. Deploy only this folder for a static preview. Multiplayer requires the separate development host.
+
 ### Guild battle (development)
 
 - **Battle → Find rival** cycles through three practice defenses. Choose one or two fictional events. The attack spends the displayed HQ cash once. Replays and **Defend** are free. A 60-second simulation plays back at accelerated speed. No live systems are contacted.
