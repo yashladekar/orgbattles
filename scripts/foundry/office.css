@@ -691,3 +691,40 @@ details.debt {
     font-size: 11px;
   }
 }
+.hq .serviceReport {
+  display: grid;
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px solid currentColor;
+}
+.hq .serviceReport progress {
+  width: 100%;
+  accent-color: #16876d;
+}
+.hq .serviceReport:has(button) progress {
+  accent-color: #dc732a;
+}
+.officeResults {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.officeResults b {
+  background: #302948;
+  padding: 10px;
+  color: #fff4dc;
+  font-size: 13px;
+  border-radius: 10px;
+}
+.officeResults strong {
+  display: block;
+  color: #83f6cb;
+  font-size: clamp(15px, 4vw, 20px);
+}
+.officeResults + details {
+  margin: 10px 0;
+  font-size: 14px;
+}
+.officeResults + details summary {
+  cursor: pointer;
+}

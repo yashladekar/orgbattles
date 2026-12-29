@@ -22,6 +22,7 @@ import {
   type Kind,
   type Part,
 } from "./engine";
+import { portfolio, service } from "./service";
 import { Office } from "../../src/studio/Office";
 import { loadProgress, saveKey } from "./progress";
 import {
@@ -533,6 +534,38 @@ function App() {
     wins[job] > stage &&
     pass &&
     JSON.stringify(shipped[job]) === JSON.stringify(g);
+  const live = useMemo(() => portfolio(shipped), [shipped]);
+  const forecast = useMemo(() => service(g, job), [g, job]);
+  const current = live.reports[job];
+  const incident = released && current?.issue;
+  function investigate(id: number) {
+    const issue = live.reports[id].issue;
+    if (!issue) return;
+    const draft = id === job ? g : drafts.current[id];
+    if (id !== job) switchJob(id);
+    stress(true);
+    open(1);
+    if (draft && JSON.stringify(draft) !== JSON.stringify(shipped[id])) {
+      reset();
+      say(
+        "Rush test on your current draft. Ship a passing fix at Delivery to replace the live version.",
+      );
+      return;
+    }
+    set(shipped[id]);
+    seek(issue.tick);
+    pause(true);
+    follow(issue.index);
+    focus(issue.at);
+    say(
+      issue.name +
+        " · " +
+        issue.result +
+        " at " +
+        issue.station +
+        ". Edit the route, then ship a passing Rush test at Delivery.",
+    );
+  }
   const next = offline ? 3 : !pass ? 1 : released ? 0 : 5;
   function open(i: number) {
     clear();
@@ -668,7 +701,7 @@ function App() {
               ],
               [
                 "Ship your work",
-                "Check cost and upkeep before Delivery. Portfolio tracks your progress and completed jobs.",
+                "Check cost and upkeep before Delivery. Portfolio shows how your release handles peak traffic. Trace a failure, fix the route and ship again.",
                 "Delivery",
                 () => open(5),
               ],
@@ -732,7 +765,9 @@ function App() {
               {offline
                 ? "Outage"
                 : released
-                  ? "Delivered"
+                  ? incident
+                    ? "On call · " + incident.station
+                    : "Delivered"
                   : pass
                     ? "Ready to ship"
                     : "In development"}
@@ -742,14 +777,26 @@ function App() {
               {offline
                 ? "A component is offline. Check the server rack."
                 : released
-                  ? "Your release is in the portfolio. Revisit a client or try another project."
+                  ? incident
+                    ? incident.result +
+                      " · " +
+                      current.failed +
+                      " failed at peak · $" +
+                      current.lost +
+                      " revenue at risk per wave"
+                    : "Peak traffic passed · 100% satisfaction · $" +
+                      current.revenue +
+                      " per wave"
                   : pass
                     ? "All customers passed this wave. Review the release at Delivery."
                     : summary}
             </p>
           </div>
-          <button className="go" onClick={() => open(next)}>
-            {stations[next]} →
+          <button
+            className="go"
+            onClick={() => (incident ? investigate(job) : open(next))}
+          >
+            {incident ? "Trace failure" : stations[next]} →
           </button>
         </div>
         {desk >= 0 && (
@@ -878,6 +925,21 @@ function App() {
                   {maintenance}
                   <br />
                   {end.skills.join(" · ")}
+                  <hr />
+                  Peak forecast · {forecast.satisfaction}% satisfaction · $
+                  {forecast.revenue} revenue per wave
+                  {forecast.issue && (
+                    <div>
+                      {forecast.issue.station} · {forecast.issue.result} · $
+                      {forecast.lost} lost per wave
+                    </div>
+                  )}
+                  {current && !released && (
+                    <div>
+                      Live now · {current.satisfaction}% satisfaction · $
+                      {current.revenue} per wave
+                    </div>
+                  )}
                 </div>
                 {pass && !offline ? (
                   <button
@@ -891,7 +953,12 @@ function App() {
                       open(6);
                     }}
                   >
-                    {released ? "See release" : "Ship to portfolio"} →
+                    {released
+                      ? "See release"
+                      : current?.issue && !forecast.issue
+                        ? "Ship repair"
+                        : "Ship to portfolio"}{" "}
+                    →
                   </button>
                 ) : (
                   <button
@@ -910,6 +977,61 @@ function App() {
             )}
             {desk === 6 && (
               <>
+                {count > 0 && (
+                  <div className="proof">
+                    <div className="officeResults">
+                      <b>
+                        Revenue <strong>${live.revenue} / wave</strong>
+                      </b>
+                      <b>
+                        Reputation <strong>{live.reputation}%</strong>
+                      </b>
+                    </div>
+                    <details>
+                      <summary>How scoring works</summary>
+                      Each correct outcome earns $10, including a required
+                      rejection. Satisfaction is the share of correct outcomes
+                      at peak. Reputation is the share of clients with all eight
+                      requests handled correctly.
+                    </details>
+                    {Object.entries(live.reports).map(([id, s]) => (
+                      <div className="serviceReport" key={id}>
+                        <b>
+                          {briefs[+id][0]} · {s.issue ? "On call" : "Healthy"}
+                        </b>
+                        <progress
+                          max={8}
+                          value={s.passed}
+                          aria-label={briefs[+id][0] + " correct outcomes"}
+                        />
+                        <span>
+                          {s.passed}/8 correct · {s.satisfaction}% satisfaction
+                          · ${s.revenue} per wave
+                        </span>
+                        {s.issue && (
+                          <>
+                            <span>
+                              {s.issue.name} · {s.issue.result} at{" "}
+                              {s.issue.station} · ${s.lost} lost per wave
+                            </span>
+                            <button
+                              className="go"
+                              onClick={() => investigate(+id)}
+                            >
+                              {+id !== job
+                                ? "Investigate"
+                                : JSON.stringify(g) ===
+                                    JSON.stringify(shipped[+id])
+                                  ? "Trace failure"
+                                  : "Test current draft"}{" "}
+                              →
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {team.room && (
                   <div className="proof">
                     Team · {team.room.wins.reduce((a, b) => a + b, 0)}/16
@@ -921,8 +1043,9 @@ function App() {
                   </div>
                 )}
                 <p>
-                  {profile.xp} XP · {profile.contracts} contracts · 100 XP per
-                  new contract and 20 per new skill.{" "}
+                  {profile.xp} XP · {profile.contracts}{" "}
+                  {profile.contracts === 1 ? "contract" : "contracts"} · 100 XP
+                  per new contract and 20 per new skill.{" "}
                   {count
                     ? "Inspect a shipped design. Your draft stays at Build."
                     : "Pass a test wave and visit Delivery to earn your first trophy."}{" "}
@@ -1077,21 +1200,32 @@ function App() {
         <span role="status">
           {offline
             ? "A component is offline. Repair it before delivery."
-            : released
-              ? "Already shipped · Choose your next project."
-              : pass
-                ? "All checks passed · Ready for delivery."
-                : waveOK
-                  ? review.blocker
-                  : cause === "Double booking"
-                    ? "A12 was written twice. Reserve the seat before saving it."
-                    : cause === "Sent before translation"
-                      ? "Members received the wrong language. Translate before Notify."
-                      : cause === "Missing rank or cache"
-                        ? "Repeat searches are doing the same work twice."
-                        : cause === "Unsafe delivery"
-                          ? "Check who can access the data and when it is protected."
-                          : cause}
+            : current?.issue &&
+                rush &&
+                trace === current.issue.index &&
+                paused &&
+                JSON.stringify(g) === JSON.stringify(shipped[job])
+              ? current.issue.name +
+                " · " +
+                current.issue.result +
+                " at " +
+                current.issue.station +
+                ". Fix the route, pass Rush and ship again."
+              : released
+                ? "Already shipped · Choose your next project."
+                : pass
+                  ? "All checks passed · Ready for delivery."
+                  : waveOK
+                    ? review.blocker
+                    : cause === "Double booking"
+                      ? "A12 was written twice. Reserve the seat before saving it."
+                      : cause === "Sent before translation"
+                        ? "Members received the wrong language. Translate before Notify."
+                        : cause === "Missing rank or cache"
+                          ? "Repeat searches are doing the same work twice."
+                          : cause === "Unsafe delivery"
+                            ? "Check who can access the data and when it is protected."
+                            : cause}
         </span>
         <button
           onClick={() => open(offline ? 3 : pass ? (released ? 0 : 5) : 2)}
