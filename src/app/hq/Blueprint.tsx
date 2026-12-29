@@ -17,10 +17,12 @@ const xy = (slot: number) => [
 ];
 export function Blueprint({
   lab,
+  onResolved,
   deploy,
   back,
 }: {
   lab?: number;
+  onResolved?: () => void;
   deploy: (mask: number) => void;
   back: () => void;
 }) {
@@ -106,23 +108,30 @@ export function Blueprint({
   const ready = r.tools > 0 && !r.error;
   return (
     <div className="draft">
-      <div className="scout">
-        <strong>
-          {lab === undefined
-            ? "Free build"
-            : "Repair " + (lab + 1) + " / 3 · " + tickets[lab][0]}{" "}
-          · {r.paths.length} routes
-        </strong>
-        <button onClick={back}>
-          {lab === undefined ? "Guided build" : "Leave lab"}
-        </button>
-      </div>
+      {lab === undefined && (
+        <div className="scout">
+          <strong>Free build · {r.paths.length} routes</strong>
+          <button onClick={back}>Guided build</button>
+        </div>
+      )}
       {lab !== undefined && (
         <>
           <p>{tickets[lab][1]}</p>
           <details>
             <summary>Show a hint</summary>
-            <p>{tickets[lab][2]}</p>
+            <p>
+              {
+                [
+                  "Follow both paths out of Checkout. Which one skips the cache?",
+                  "Trace a search from the API. Look for a component that can find items without scanning the whole catalog.",
+                  "Follow one incoming order. Is it waiting before or after the work that slows the system down?",
+                ][lab]
+              }
+            </p>
+            <details>
+              <summary>Show the repair steps</summary>
+              <p>{tickets[lab][2]}</p>
+            </details>
           </details>
         </>
       )}
@@ -298,15 +307,17 @@ export function Blueprint({
         <>
           <button
             className="attack"
-            onClick={() => report(verifyRepair(lab, g))}
+            onClick={() => {
+              const check = verifyRepair(lab, g);
+              report(check);
+              if (check.ok) onResolved?.();
+            }}
           >
             Check repair
           </button>{" "}
           <button onClick={() => edit(incident(lab))}>Reset lab</button>{" "}
           {result?.ok && (
-            <button onClick={() => deploy(r.tools)}>
-              {lab === 2 ? "Finish lab" : "Next incident"}
-            </button>
+            <button onClick={() => deploy(r.tools)}>Next incident</button>
           )}
         </>
       ) : (

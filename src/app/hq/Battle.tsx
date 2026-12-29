@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { MetaState } from "@/types";
 import { WarRoom } from "./WarRoom";
 import { Project, projectKey } from "./Project";
-import { Blueprint } from "./Blueprint";
+import { RepairLab } from "./RepairLab";
 import { BattleStage } from "./BattleStage";
 import { network } from "./layoutModel";
 import {
@@ -113,16 +113,11 @@ export function Battle({
           <button autoFocus onClick={close}>
             ← HQ
           </button>
-          <strong>Guild battle</strong>
+          <strong>{lab === null ? "Guild battle" : "On call"}</strong>
           <span>${Math.floor(meta.cash)}</span>
         </header>
         {lab !== null ? (
-          <Blueprint
-            key={lab}
-            lab={lab}
-            back={() => repair(null)}
-            deploy={() => repair(lab === 2 ? null : lab + 1)}
-          />
+          <RepairLab start={lab} back={() => repair(null)} />
         ) : live && !frame ? (
           <WarRoom
             own={own}
@@ -168,7 +163,7 @@ export function Battle({
                   </button>
                   <button onClick={() => scout(-1)}>Defend</button>
                   <button onClick={() => edit(true)}>Build project</button>
-                  <button onClick={() => repair(0)}>Repair lab</button>
+                  <button onClick={() => repair(-1)}>Repair lab</button>
                   {location.protocol !== "file:" &&
                     document.documentElement.dataset.preview !== "offline" && (
                       <button onClick={() => wars(true)}>Live wars</button>

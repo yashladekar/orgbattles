@@ -10,7 +10,7 @@ First visit opens **Guide**. Each step can open the relevant activity. Reopen it
 
 Workers walk between stations and visit active construction. The crane and progress badge use the stored upgrade clock. In a battle, tap a tower to pause and see what it handled. Scrub the timeline, jump to an event, or switch between 1×, 4× and 8×. Replaying a round costs nothing.
 
-Open **Battle → Repair lab**, or **Practice repair** after a round. Three isolated exercises cover bypassed caches, slow search and queue placement. Keep both customer journeys working. Check repair tests the diagram against a fixed reference system under the same traffic. The lab never changes your saved project or your guild funds.
+Open **Battle → Repair lab**, or **Practice repair** after a round. Three isolated exercises cover bypassed caches, slow search and queue placement. Keep both customer journeys working. Check repair tests the diagram against a fixed reference system under the same traffic. Three more incidents let you manage disk growth, reassign workers across queues and recover a failed rollout. Their charts forecast six simulated hours or minutes as you adjust the system. Use hints or reset freely. Solved tickets persist in this browser. The lab never changes your saved project or your guild funds.
 
 Run `node scripts/foundry.mjs` to produce a standalone site in `build/preview`. Deploy only this folder for a static preview. Multiplayer requires the separate development host.
 
