@@ -1,7 +1,7 @@
 import { catalog, simulate, type Graph } from "./engine";
 
 // A service contract pays for correct outcomes, including required rejections.
-const fee = 10;
+export const serviceFee = 10;
 export function service(g: Graph, job: number) {
   const frames = simulate(g, job, true);
   const { customers, passed } = frames.at(-1)!;
@@ -24,8 +24,8 @@ export function service(g: Graph, job: number) {
     failed,
     passed,
     satisfaction: Math.round((100 * passed) / customers.length),
-    revenue: fee * passed,
-    lost: fee * failed,
+    revenue: serviceFee * passed,
+    lost: serviceFee * failed,
   };
 }
 export function portfolio(shipped: Record<number, Graph>) {

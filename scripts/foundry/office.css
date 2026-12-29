@@ -728,3 +728,49 @@ details.debt {
 .officeResults + details summary {
   cursor: pointer;
 }
+.customerMarket {
+  padding: 14px;
+  border: 1px solid #a99876;
+  border-radius: 12px;
+  background: #fffaf1;
+  color: #32293b;
+}
+.customerMarket header,
+.marketLegend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.customerMarket header {
+  font-size: 16px;
+}
+.customerMarket header span,
+.marketLegend {
+  font-size: 12px;
+}
+.marketSeats {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  margin: 12px 0 6px;
+}
+.marketSeats i {
+  height: 14px;
+  background: #dfd8c8;
+  border-radius: 4px;
+}
+.marketSeats [data-owner="studio"] {
+  background: #168167;
+}
+.marketSeats [data-owner="rival"] {
+  background: repeating-linear-gradient(130deg, #8067aa 0 5px, #594677 5px 8px);
+}
+.customerMarket p {
+  margin: 8px 0;
+  font-size: 14px;
+}
+.hq .customerMarket button.go {
+  margin: 6px 0 0;
+  width: 100%;
+}

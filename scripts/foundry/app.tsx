@@ -1,3 +1,5 @@
+import { CustomerMarketView } from "./CustomerMarketView";
+import { openingMarket, runMarketDay } from "./customers";
 import {
   useMemo,
   useState,
@@ -508,6 +510,7 @@ function App() {
 
   const [desk, visit] = useState(-1);
   const [last, stand] = useState(-1);
+  const [markets, setMarkets] = useState(initial.progress.markets);
   const [shipped, deliver] = useState(initial.progress.shipped);
   useEffect(() => {
     if (!saving) return;
@@ -521,13 +524,14 @@ function App() {
           stages: rounds,
           drafts: { ...drafts.current, [job]: g },
           shipped,
+          markets,
           rush: { ...loads.current, [job]: rush },
         }),
       );
     } catch {
       queueMicrotask(() => canSave(false));
     }
-  }, [job, g, shipped, rush, saving, wins, skills, rounds]);
+  }, [job, g, shipped, markets, rush, saving, wins, skills, rounds]);
   const panel = useRef<HTMLDialogElement>(null);
   const working = desk === 1 || desk === 4;
   const released =
@@ -701,7 +705,7 @@ function App() {
               ],
               [
                 "Ship your work",
-                "Check cost and upkeep before Delivery. Portfolio shows how your release handles peak traffic. Trace a failure, fix the route and ship again.",
+                "Check cost and upkeep before Delivery. Portfolio shows how your release handles peak traffic. Open a market day to serve customers. Trace a failure, fix the route and ship again.",
                 "Delivery",
                 () => open(5),
               ],
@@ -981,7 +985,7 @@ function App() {
                   <div className="proof">
                     <div className="officeResults">
                       <b>
-                        Revenue <strong>${live.revenue} / wave</strong>
+                        Peak forecast <strong>${live.revenue} / wave</strong>
                       </b>
                       <b>
                         Reputation <strong>{live.reputation}%</strong>
@@ -1028,6 +1032,19 @@ function App() {
                             </button>
                           </>
                         )}
+                        <CustomerMarketView
+                          market={markets[+id] ?? openingMarket}
+                          run={() =>
+                            setMarkets((previous) => ({
+                              ...previous,
+                              [+id]: runMarketDay(
+                                shipped[+id],
+                                +id,
+                                previous[+id] ?? openingMarket,
+                              ),
+                            }))
+                          }
+                        />
                       </div>
                     ))}
                   </div>

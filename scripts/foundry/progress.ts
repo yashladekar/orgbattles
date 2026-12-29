@@ -1,3 +1,4 @@
+import { readMarket, type CustomerMarket } from "./customers";
 import { briefs, catalog, link, simulate, type Graph } from "./engine";
 
 export const saveKey = "orgbattle.foundry.office.v1";
@@ -8,6 +9,7 @@ export type Progress = {
   stages: number[];
   drafts: Record<number, Graph>;
   shipped: Record<number, Graph>;
+  markets: Record<number, CustomerMarket>;
   rush: Record<number, boolean>;
 };
 
@@ -58,6 +60,7 @@ export function readProgress(raw: string | null): Progress {
     stages: [],
     drafts: {},
     shipped: {},
+    markets: {},
     rush: {},
   };
   if (!raw) return result;
@@ -72,6 +75,7 @@ export function readProgress(raw: string | null): Progress {
       if (!valid(g)) throw Error("Invalid workflow");
       result[key][i] = g;
     }
+    if (result.shipped[i]) result.markets[i] = readMarket(data.markets?.[i]);
     const won = data.wins?.[i];
     result.wins[i] = result.shipped[i]
       ? Number.isInteger(won) && won >= 1 && won <= 4

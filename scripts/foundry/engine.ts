@@ -268,10 +268,15 @@ export type Frame = {
   passed: number;
   errors: number;
 };
-export function simulate(g: Graph, job: number, rush = false) {
+export function simulate(
+  g: Graph,
+  job: number,
+  rush = false,
+  demand = rush ? 8 : 4,
+) {
   const gate = g.nodes.find((n) => n.k === "api")?.id ?? -1;
   const names = ["Asha", "Dev", "Mira", "Noor", "Kian", "Zoya", "Arun", "Riya"];
-  const requests: Request[] = names.slice(0, rush ? 8 : 4).map((name, id) => ({
+  const requests: Request[] = names.slice(0, demand).map((name, id) => ({
     id,
     name: job === 0 && id === 7 ? "Asha" : name,
     key:
